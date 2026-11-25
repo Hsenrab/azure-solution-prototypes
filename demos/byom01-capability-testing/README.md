@@ -30,7 +30,9 @@ Infrastructure is defined in [main.bicep](./infra/main.bicep).
 The separate account/model are defined in [backend.bicep](./infra/backend.bicep).
 The accounts, both projects, and APIM have system-assigned identities. The
 [gateway template](./infra/gateway.bicep) defines the route, project connection,
-Entra caller validation, and body-free telemetry. The
+Entra caller validation, and the Foundry tracing connection. The APIM
+Application Insights logger and diagnostic are temporarily removed (see
+[Known issues](#known-issues)). The
 [backend access module](./infra/backend-access.bicep) grants APIM inference access
 only on the backend account. Backend local
 key authentication is disabled in Bicep, matching the current tenant-enforced
@@ -39,7 +41,7 @@ demo ID) for Foundry portal navigation. GPT-5.4 remains an account-level deploym
 the backend project does not change the gateway route or host another model.
 
 **Out of scope**: Search/RAG ingestion, knowledge bases, Foundry IQ connections,
-agent tools, full Foundry tracing, evaluations, streaming tests, failover, and load testing.
+Foundry IQ agent tools, evaluations, streaming tests, failover, and load testing.
 Provisioning the search resource does not create a retrieval flow.
 
 **Costs**: APIM Standard and Search S1 have ongoing capacity charges even when
@@ -153,7 +155,9 @@ Test creates a unique no-tool prompt agent referencing
 response ID, APIM request/routing records, verification state, and cleanup state.
 APIM reads only the UUID marker for correlation; diagnostics log zero body bytes
 and no authorization headers. The outer Foundry response ID is not assumed to
-equal a backend response ID.
+equal a backend response ID. While the APIM logger is removed (see
+[Known issues](#known-issues)), the gateway evidence check finds no APIM records
+and reports pending/unverified.
 
 For a telemetry delay, reopen Test and run **Load Gateway Settings** and
 **Check Gateway Evidence** only. This queries the original marker without paid
@@ -170,6 +174,24 @@ It creates no tools or web-search capability, instructs the agent to speak like 
 pirate, and asks it to explain Azure AI Foundry. The notebook makes one paid
 Responses request and then deletes only its test conversation and agent version.
 It does not create another connection or modify the gateway.
+
+### Tool and toolbox agents
+
+[07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) uploads the ten dummy
+town planning documents in `data/brackenford/` to a vector store and builds two
+pirate agents on the connected model: a **tool agent** with file search and code
+interpreter attached directly, and a **toolbox agent** with the same tools served
+through a Foundry toolbox. A separate cell selects which agent answers the sample
+questions, and a failure-rate cell runs each agent 20 times. Run results: the tool
+agent and a no-tool agent failed 0 of 20; the toolbox agent failed 7 of 20 with
+intermittent `InternalServerError` (HTTP 500), so the toolbox preview is the
+suspected cause, not the gateway or model. The notebook makes paid Responses
+requests and deletes its agents, toolbox, vector store and conversation at the end.
+
+`gateway.bicep` creates the `byom01-tracing` project connection to the demo
+Application Insights (managed identity, because local auth is disabled), so agent
+runs appear as `invoke_agent`, `execute_tool` and `chat` spans in Application
+Insights. See [spec 010](../../specs/010-toolbox-agent/spec.md).
 
 ### Foundry Tools examples
 
@@ -272,6 +294,17 @@ combinations are not established by those runs. The
 [direct API verification record](../../specs/007-byom-direct-api/tasks.md)
 retains the detailed evidence. Direct model responses do not replace the
 connected-model test's gateway telemetry verification.
+
+## Known issues
+
+- **APIM Application Insights logger removed.** Creating the logger with
+  `identityClientId: 'SystemAssigned'` currently fails with "System-Assigned Managed
+  Identity is required" even though the identity is enabled (a platform issue also
+  reported on Microsoft Q&A). The logger and API diagnostic are removed from
+  [gateway.bicep](./infra/gateway.bicep) until this is resolved, so APIM sends no
+  telemetry and the Test notebook's gateway evidence stays pending.
+- **Toolbox agent 500s.** The toolbox path in notebook 07 fails intermittently;
+  use the tool agent for reliable results.
 
 ## Cleanup
 
