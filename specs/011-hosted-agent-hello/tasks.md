@@ -17,3 +17,15 @@ description: "Minimal, dependency-ordered tasks for notebook 08 hosted agent hel
 
 - [X] T005 Manual check by the user: run `08_hosted_agent_hello.ipynb` top to bottom. Expected: version `active`, reply contains tool-returned tide times, trace visible in Application Insights, agent deleted. If the connected model name is rejected, record that in `specs/011-hosted-agent-hello/spec.md` and stop (no fallback). Depends on T003.
 - [X] T006 Record the pass/fail result in `specs/011-hosted-agent-hello/spec.md`, strip notebook outputs (`nbstripout`), and run the existing pre-commit checks. Depends on T005.
+
+## Entra telemetry correction
+
+- [X] T007 Replace the API-key-only lookup in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` with tracing connection metadata and set `APPLICATIONINSIGHTS_AUTH_MODE=entra`.
+- [X] T008 Add `demos/byom01-capability-testing/infra/hosted-agent-telemetry.bicep` and notebook deployment/cleanup for the agent's Monitoring Metrics Publisher role; preserve existing local-auth restrictions and project/APIM permissions. Depends on T007.
+- [X] T009 Compile the telemetry Bicep and validate notebook syntax, SDK connection metadata access and output hygiene in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb`. Depends on T008.
+- [ ] T010 Verify cleanup removes the hosted-agent version and notebook-managed telemetry role assignment; record the result in `specs/011-hosted-agent-hello/spec.md`. The user has already confirmed `execute_tool tide_times` in Application Insights. Depends on T009.
+- [X] T011 Add **Check Telemetry Access** to `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb`, polling for the current response's tool-call span with a five-minute timeout and explicit query failures; update related README/spec/plan. Depends on T008.
+- [X] T012 Validate the new notebook cell's syntax and success/timeout/query-failure behavior offline and run notebook hygiene checks. The user-run **Check Telemetry Access** also confirmed the current response's tool span. Depends on T011.
+- [X] T013 Correct the KQL in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` to the Application Insights `dependencies` schema after the live `SEM0100` failure; preserve exact tool-call matching and record observed tool spans in `specs/011-hosted-agent-hello/spec.md`. Depends on T011.
+- [X] T014 Improve **Check Telemetry Access** output in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` with labelled success details and an updating elapsed-time line; preserve query/error behavior and validate formatted success, waiting and timeout offline. Depends on T013.
+- [X] T015 Update `demos/byom01-capability-testing/README.md`, `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb`, and `specs/011-hosted-agent-hello/{spec,plan,tasks}.md` to record verified Entra telemetry/tracing, retain the initial missing-span result as history, and leave only version/role cleanup pending.

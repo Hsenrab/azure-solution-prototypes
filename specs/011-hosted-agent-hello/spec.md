@@ -4,9 +4,9 @@
 
 **Created**: 2026-11-25
 
-**Status**: Spike passed (2026-11-25); trace follow-up open
+**Status**: Spike passed; Entra telemetry/tracing verified (2026-11-25); cleanup verification pending
 
-**Result**: The version reached `active` and the agent answered with the `tide_times` values (`function_call` and `function_call_output` in the response). Application Insights shows `invoke_agent` and two `chat byom01-gateway/gpt-5.4` spans, so the connected model works from a hosted agent through the project endpoint. No `execute_tool tide_times` span is emitted (prompt agents do emit `execute_tool` spans); cause under investigation.
+**Result**: The version reached `active` and the agent answered with the `tide_times` values (`function_call` and `function_call_output` in the response). The initial trace showed `invoke_agent` and two `chat byom01-gateway/gpt-5.4` spans but no container-side `execute_tool` span. After configuring Entra-authenticated telemetry and granting the hosted agent identity Monitoring Metrics Publisher, the user reran the notebook and confirmed the matching `execute_tool tide_times` span in Application Insights. The connected model and tool work from the hosted agent through the project endpoint. Final hosted-agent version and telemetry-role cleanup has not yet been confirmed.
 
 **Input**: "I want to create an interesting agent using MAF, then host it in Foundry using Foundry hosted agents. Lets make the hello world spike the first notebook."
 
@@ -60,3 +60,29 @@ In notebook 08, the engineer zips the agent source, creates the hosted agent ver
 
 - UK South supports hosted agents (confirm at deploy time).
 - `FoundryChatClient` accepts the connected model name; only the spike can confirm this.
+
+## Entra telemetry follow-up (2026-11-25)
+
+The original spike result above is unchanged. The SDK telemetry helper rejects the existing `ProjectManagedIdentity` connection because it only reads API-key credentials. Notebook 08 now reads `ApplicationInsightsConnectionString` from `byom01-tracing` metadata and sets `APPLICATIONINSIGHTS_AUTH_MODE=entra`; no API-key authentication is enabled.
+
+The approved correction adds one narrow exception to the original no-Bicep scope: `infra/hosted-agent-telemetry.bicep` grants the active agent's `instance_identity.principal_id` Monitoring Metrics Publisher on the connected Application Insights resource. Notebook 08 deploys that template after **Wait Until Active** and removes its role assignment during cleanup. Project/APIM access and disabled local authentication remain unchanged. The deployer also needs ARM deployment and role-assignment permissions.
+
+Live verification passed: the user reran **Create the Hosted Agent Version**, **Wait Until Active**, **Grant Telemetry Access**, **Ask the Hosted Agent**, and **Check Telemetry Access**. The check matched the current response's tool-call ID to an `execute_tool tide_times` span after Entra-authenticated ingestion. No API key or local-auth enablement was used. Hosted-agent version and role-assignment cleanup remain to be verified.
+
+Offline verification: the new Bicep compiles without diagnostics; the notebook parses as JSON, all seven Python code cells pass syntax parsing, and SDK model access to connection metadata was verified without a network call. Editor diagnostics report no errors. Notebook outputs are stripped with the existing pre-commit hook.
+
+Reference: [Entra-authenticated hosted agent trace ingestion](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-ingestion-entra-authentication).
+
+### Telemetry propagation check
+
+**Check Telemetry Access** runs after **Ask the Hosted Agent** and polls the connected Application Insights resource for `execute_tool tide_times` with `gen_ai.tool.call.id` matching a tool call in that exact response. It uses the existing Azure Monitor Query dependency and signed-in credential, requires log-query access, and makes no additional model call. Polling stops on a match or after five minutes without a match; query errors fail immediately. A match confirms ingestion for that invocation; a timeout leaves RBAC/export/ingestion unverified. If a span was discarded before RBAC propagated, rerun **Ask the Hosted Agent** before checking again. The user-run check succeeded on 2026-11-25; cleanup verification remains pending.
+
+Offline checks passed: all eight code cells parse; executing the check with mocked query/time inputs covers immediate success, empty results followed by success, timeout, partial query errors, permission errors, and a response without a tool call. The generated query filters the exact response's tide tool-call IDs, excluding unrelated calls. No Azure or model calls were made during these checks.
+
+### Application Insights query-schema correction
+
+The user's live check failed with `SEM0100`: `AppDependencies` was not available in the Application Insights resource query context. The check now uses `dependencies`, `name`, `customDimensions`, `timestamp`, `operation_Id`, and `id`; no schema fallback or exception wrapper was added. The exact tool-call-ID filter and polling behavior are unchanged.
+
+Azure MCP queried this Application Insights resource successfully on 2026-11-25 and found `execute_tool tide_times` at 12:59:40 and 13:12:37 UTC, with tool-call IDs populated. This verifies that container tool spans now reach Application Insights; the original observation of missing spans is retained above as historical evidence. The corrected notebook check subsequently passed; version/role cleanup remains unverified.
+
+The user subsequently ran the corrected notebook check successfully: it matched the 13:12:37 UTC tool span (trace `038c191f95d2f41bcc8afbd1833339b2`). The output-only follow-up replaces the raw Python row representation with a labelled success summary (span, recorded time, trace ID and span ID) and one updating elapsed-time line while waiting. Query matching, authentication, timeout and query-error behavior remain unchanged. The only outstanding live verification is version/role cleanup.

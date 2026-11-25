@@ -101,6 +101,8 @@ deploying. This is a prototype, not a production availability configuration.
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
 | [X_destroy.ipynb](./notebooks/X_destroy.ipynb) | Standard resource deletion and Cognitive Services purge |
 
+Notebook 08 exports container/tool traces with Entra authentication; local authentication stays disabled. After the version becomes active, **Grant Telemetry Access** deploys [hosted-agent-telemetry.bicep](./infra/hosted-agent-telemetry.bicep) to assign Monitoring Metrics Publisher to the agent identity on the connected Application Insights resource. The deployer needs ARM deployment and role-assignment permissions in addition to Foundry Project Manager. Allow 2-5 minutes for RBAC propagation before invoking the agent. **Check Telemetry Access** then polls for that response's tool-call span for five minutes without another model call; the signed-in user needs log-query access. A timeout leaves ingestion unverified, rather than proving RBAC failed. **Verified 2026-11-25:** the current response's `execute_tool tide_times` span was found in Application Insights, confirming Entra-authenticated container telemetry works. The final cleanup removes the version and its telemetry role assignment.
+
 1. Open setup and run **Step 1**. Switch to **Python (byom01-capability-testing)**
    before running **Step 2** and **Step 3**.
 2. Open deployment using that kernel and follow **Deployment Route**.

@@ -4,7 +4,7 @@
 
 ## Summary
 
-Prove a MAF agent with one custom tool (pirate tide times) can run as a Foundry hosted agent, deployed from a zip of source, using the connected model `byom01-gateway/gpt-5.4` via the project endpoint. One small agent source folder and one notebook; no Bicep.
+Prove a MAF agent with one custom tool (pirate tide times) can run as a Foundry hosted agent, deployed from a zip of source, using the connected model `byom01-gateway/gpt-5.4` via the project endpoint, with container-side tool telemetry sent to Application Insights using Entra. The agent remains a small source folder and notebook; one narrow Bicep role assignment grants its identity telemetry access.
 
 ## Existing sources and reuse decisions
 
@@ -13,6 +13,7 @@ Prove a MAF agent with one custom tool (pirate tide times) can run as a Foundry 
 | `demos/byom01-capability-testing/notebooks/07_toolbox_agent.ipynb` | Settings load from `env/.env`, `project_client`/`openai_client` setup, trace query, cleanup | Adapt | Copy the **load settings**, client setup and **trace** cells. Replace agent creation with hosted-agent steps. Invocation uses `get_openai_client(agent_name=...)` + `responses.create`, not `agent_reference`. |
 | `demos/byom01-capability-testing/notebooks/X_destroy.ipynb`, `00_setup.ipynb` | Canonical setup/destroy | Reuse unchanged | Notebook 08 deletes its own agent in its final cell. |
 | `demos/byom01-capability-testing/infra/gateway.bicep` | `byom01-gateway` connection, `byom01-tracing` connection; APIM logger removed | Reuse unchanged | Connection calls APIM as project identity, already accepted by gateway policy. |
+| `demos/byom01-capability-testing/infra/hosted-agent-telemetry.bicep` | Assign Monitoring Metrics Publisher to the hosted agent identity on the connected Application Insights resource | New | Required for Entra-authenticated telemetry from code inside the hosted container; does not change gateway, project permissions, or local-auth settings. |
 | `specs/010-toolbox-agent/` | Layout reference | Reuse | Same artifact layout. |
 | Microsoft Learn hosted agents docs | Zip deploy via `create_version_from_code`, `azure-ai-projects` >= 2.2.0 (venv has 2.11.0), flat zip | New | Researched in the spec; no further research needed. |
 
@@ -20,7 +21,7 @@ Prove a MAF agent with one custom tool (pirate tide times) can run as a Foundry 
 
 - **Demo location**: `demos/byom01-capability-testing/`; agent source in `hosted_agent_hello/` (`main.py`, `requirements.txt`: `agent-framework`, `agent-framework-foundry-hosting`, `azure-identity`, `python-dotenv`).
 - **Agent**: `Agent(client=FoundryChatClient(project_endpoint, model, credential=DefaultAzureCredential()), instructions=..., tools=[tide_times], default_options={"store": False})` served by `ResponsesHostServer(agent).run()`. Model name comes from an environment variable set to `byom01-gateway/gpt-5.4`.
-- **Infrastructure**: none; no Bicep or APIM change. If the connected model name is rejected, record in the spec and stop (no fallback).
+- **Infrastructure**: the original spike required no infrastructure change. The telemetry follow-up adds one Bicep role assignment for the hosted agent's telemetry identity; no APIM or gateway behavior changes. If the connected model name is rejected, record in the spec and stop (no fallback).
 - **Identity**: the hosted agent's own Entra identity calls the project endpoint. The deployer needs Foundry Project Manager (verify at run time).
 - **Deployment and live resources**: `HostedAgentDefinition(cpu="1", memory="2Gi", code_configuration=CodeConfiguration(runtime="python_3_13", entry_point=["python","main.py"], dependency_resolution="remote_build"), protocol_versions=[responses 2.0.0], environment_variables={..., "PYTHONNOUSERSITE": "1"})`. Poll `get_version` until `active`; raise on `failed`. The user runs the notebook manually; the notebook deletes the agent afterwards.
 - **Notebook journey** (small cells): intro; load settings; zip source (flat, with sha256); create version; wait for `active`; ask for tide times; check trace in Application Insights; delete agent.
@@ -36,8 +37,16 @@ Prove a MAF agent with one custom tool (pirate tide times) can run as a Foundry 
 | `demos/byom01-capability-testing/README.md`, `metadata.json` | Add notebook 08 row and `last_updated` | Metadata check workflow |
 | `specs/011-hosted-agent-hello/spec.md` | Record pass/fail and connected-model finding | n/a |
 
-Validation journey: run notebook 08 top to bottom. Pass = `active` status, tool output in the reply, trace visible, agent deleted. Offline checks: `nbstripout` and pre-commit (outputs stripped before commit). Nothing has been run yet.
+Validation journey: run notebook 08 top to bottom. The user confirmed the version reached `active`, the reply contained tool output, and **Check Telemetry Access** matched the current response to an `execute_tool tide_times` span in Application Insights using Entra-authenticated ingestion. Offline Bicep, notebook syntax, mocked telemetry-check behavior, and notebook hygiene checks passed. Final agent-version and telemetry-role cleanup remain unverified.
 
 ## Deferred artifacts
 
 None.
+
+## Entra telemetry correction
+
+Adapt notebook 08's deployment environment: read the existing tracing connection metadata instead of the API-key-only SDK helper and explicitly select Entra export. Add `infra/hosted-agent-telemetry.bicep` using the role-assignment pattern from `infra/gateway.bicep`, scoped only to the connected Application Insights resource and the active hosted agent identity. Adapt the Bicep compilation and `ResourceManagementClient` deployment flow from `02_configure.ipynb`; run it after the agent becomes active, without redeploying the gateway. Delete the notebook-managed role assignment with the version during cleanup.
+
+This supersedes the original no-Bicep decision only for agent telemetry permissions. Reuse all identity/local-auth settings and agent source unchanged. Bicep compilation, notebook syntax and output hygiene passed offline; the user's live run confirmed the tool span after RBAC propagation. Only final resource cleanup remains to be verified.
+
+**Check Telemetry Access** follows invocation: it uses the existing `azure-monitor-query` SDK to query `dependencies` in the Application Insights resource context and matches `customDimensions["gen_ai.tool.call.id"]` against `function_call.call_id` values in the response. It projects `timestamp`, `name`, `operation_Id`, and `id`; workspace equivalents (`AppDependencies`, `Properties`, etc.) are not available in this query context. It polls empty successful results every 15 seconds for five minutes; query/partial-result errors fail immediately and timeout does not imply RBAC failure. Offline checks cover matching, unrelated IDs, timeout and query failure; live ingestion was confirmed by the user on 2026-11-25.
