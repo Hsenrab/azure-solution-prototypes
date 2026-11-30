@@ -61,6 +61,29 @@ In notebook 08, the engineer zips the agent source, creates the hosted agent ver
 - UK South supports hosted agents (confirm at deploy time).
 - `FoundryChatClient` accepts the connected model name; only the spike can confirm this.
 
+## Approved extension: upstream selection (2026-11-30)
+
+Reuse notebook 06/07's dedicated **Select Upstream API** pattern in notebook 08.
+`USE_RESPONSES_UPSTREAM = False` selects the existing `chatModelReference`;
+`True` selects the original `modelReference`. Display the selected reference and
+expected `/chat/completions` or `/responses` upstream URL. Pass the selected
+reference as `AZURE_AI_MODEL_DEPLOYMENT_NAME` when creating the hosted version.
+This extends the original fixed-connection choice without changing the model
+deployment behind the gateway.
+
+Keep hosted Python code, custom tool, Responses serving/project protocols,
+authentication, telemetry, packaging and cleanup unchanged. No infrastructure
+or connection mutation, new dependencies, retries or fallback paths. Changing
+the flag requires cleanup of the prior test and setup of a new hosted version,
+including its telemetry access; existing versions are not updated by the flag.
+Missing generated settings fail normally, without a wrapper.
+
+Acceptance for this edit is built-in notebook/editor checks plus inspection of
+both selector mappings and the deployment environment consumer. No terminal
+validation, deployment or live inference is authorized by this extension.
+Chat Completions hosted-agent routing remains live-unverified; the original
+spike/telemetry results remain unchanged and do not validate the new mode.
+
 ## Entra telemetry follow-up (2026-11-25)
 
 The original spike result above is unchanged. The SDK telemetry helper rejects the existing `ProjectManagedIdentity` connection because it only reads API-key credentials. Notebook 08 now reads `ApplicationInsightsConnectionString` from `byom01-tracing` metadata and sets `APPLICATIONINSIGHTS_AUTH_MODE=entra`; no API-key authentication is enabled.

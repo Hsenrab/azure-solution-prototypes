@@ -35,7 +35,49 @@ live key authentication and an additional post-policy agent replay were not run.
 The user accepted manual notebook runs plus built-in checks and source inspection
 for this prototype, without a permanent test harness or duplicate paid requests.
 
+## Approved Chat Completions companion (2026-11-30)
+
+Add `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb`, preserving
+the original notebook and saved outputs. The companion hypothesis is that each
+of the same five direct examples can return a nonempty poem and completion ID
+using Chat Completions on its explicitly supplied endpoint/model. Keep all
+19 cells, heading order, settings and key-or-Entra behavior; change only
+protocol-specific requests/results and prerequisite prose. Success requires
+`choices[0].finish_reason == "stop"` and nonempty message content, not Responses
+status/output fields. All combinations remain live-unverified.
+
+No live Azure operations, gateway/connection configuration changes, alternate
+endpoint/agent fallbacks, new dependencies or original-output cleanup are
+authorized. The existing Responses-only APIM route is not sufficient; the
+companion documents Chat Completions routing as a prerequisite. Project and
+connected-model support is a hypothesis, not inferred from SDK method availability.
+
+### Approved Bicep follow-up
+
+Add `POST /chat/completions` alongside Responses on the existing API/base URL.
+Reuse model/caller validation, managed identity and backend access; trace metadata
+must identify the selected operation's backend URL. Preserve the Responses
+operation, all existing outputs, connected-model Responses routing and embeddings.
+Deploy through Configure before APIM acceptance: a direct 05b request must return
+nonempty text with normal Chat Completions finish reason. This does not establish
+Foundry project/connected-model Chat Completions support. Implementation includes
+offline compilation and XML/editor checks, not live deployment or paid inference.
+
 ## Problem and hypothesis
+
+**Approved separate Chat Completions connection (2026-11-30):** the user reported
+direct APIM Chat Completions success but the consuming project's original
+`byom01-gateway/gpt-5.4` reference returned deployment-not-found on Chat
+Completions. Configure a separate `byom01-gateway-chat` connection using the
+same APIM target, models, project identity and audience. Omit `upstreamSurface`
+for the documented default Chat Completions route; preserve the original
+Responses connection. Emit exact connection/model outputs, verify both through
+Configure and generate only one additional file setting:
+`FOUNDRY_CHAT_MODEL_NAME`. 05b must use that setting without falling back to
+Responses, backend or agent calls. Original model/endpoint/authentication
+settings remain intact. Success requires a future live project Chat Completions
+request using the new reference to return text; configuration/SDK support alone
+is not proof. Only repository edits and offline validation are authorized.
 
 The existing connected-model test creates an agent and conversation, then performs
 inference, cleanup, and gateway verification. An engineer needs a smaller example

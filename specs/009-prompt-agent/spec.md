@@ -11,6 +11,17 @@ pirate-style system instructions and a simple Azure AI Foundry question.
 
 ## Problem and hypothesis
 
+**Approved extension (2026-11-30):** add a dedicated **Select Upstream API**
+section in the existing notebook. `USE_RESPONSES_UPSTREAM = False` selects the
+already-configured Chat Completions connection (`chatModelReference`); `True`
+selects the original Responses connection (`modelReference`). Display the
+selected reference and expected upstream URL, then use that reference when
+creating the agent. This consumes existing Bicep-defined behavior, without
+changing connection metadata, infrastructure or the Foundry Responses invocation.
+Changing the flag requires a new agent version after cleaning up the previous
+test. Missing generated settings fail normally, with no fallback or error
+wrapper. This extension authorizes local edits and built-in checks only.
+
 The BYOM demo currently verifies that a connected model can answer through the
 Foundry project, but it does not provide a focused example of prompt-agent
 instructions controlling the model's response style.
@@ -39,6 +50,11 @@ AI Foundry question in a pirate voice.
   with observable pirate-style language.
 - [ ] The notebook cleanup removes only the test conversation and agent version;
   it leaves the connected model and gateway configuration intact.
+- [ ] With False/True, the selector uses `chatModelReference`/`modelReference`
+  respectively, and agent creation consumes the selected value. The displayed
+  upstream suffix is `/chat/completions`/`/responses` respectively.
+- [ ] The Foundry Responses invocation, pirate instructions, authentication and
+  cleanup are preserved. An offline check is not live Chat Completions evidence.
 
 ## Scope and constraints
 

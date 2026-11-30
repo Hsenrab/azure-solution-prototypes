@@ -29,3 +29,20 @@ description: "Minimal, dependency-ordered tasks for notebook 08 hosted agent hel
 - [X] T013 Correct the KQL in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` to the Application Insights `dependencies` schema after the live `SEM0100` failure; preserve exact tool-call matching and record observed tool spans in `specs/011-hosted-agent-hello/spec.md`. Depends on T011.
 - [X] T014 Improve **Check Telemetry Access** output in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` with labelled success details and an updating elapsed-time line; preserve query/error behavior and validate formatted success, waiting and timeout offline. Depends on T013.
 - [X] T015 Update `demos/byom01-capability-testing/README.md`, `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb`, and `specs/011-hosted-agent-hello/{spec,plan,tasks}.md` to record verified Entra telemetry/tracing, retain the initial missing-span result as history, and leave only version/role cleanup pending.
+
+## Approved upstream selection extension
+
+- [X] T016 Add **Select Upstream API** to `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb`, default False, print the selected reference/expected route, and pass the reference into `AZURE_AI_MODEL_DEPLOYMENT_NAME` for the new hosted version. Preserve agent source, protocols, authentication, telemetry, packaging, invocation and cleanup.
+- [X] T017 After T016, update `demos/byom01-capability-testing/README.md`, `demos/byom01-capability-testing/metadata.json` and the existing feature spec/plan with flag values, new-version requirements and live-unverified status.
+- [X] T018 After T016/T017, run built-in notebook/editor checks and inspect both mappings and the deployment environment consumer. No terminal commands, output stripping, deployment or live inference.
+
+Extension validation: built-in notebook summary parsed the notebook with its new
+selection section; editor diagnostics reported no errors in the notebook or
+metadata JSON. Source inspection confirms False maps to `chatModelReference` and
+`/chat/completions`, True maps to `modelReference` and `/responses`, and the hosted
+deployment environment uses `model_reference`. Hosted code, Responses protocol,
+packaging, authentication, telemetry, invocation, cleanup and historical results
+were not changed. No Bicep changes, fallback or catch-and-explain wrapper.
+No notebook execution, terminal validation, hygiene hook, deployment or live
+inference was performed; Chat Completions hosted-agent routing remains
+live-unverified. The existing T010 cleanup verification remains pending.

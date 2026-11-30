@@ -13,6 +13,23 @@ reported as passed. No agent/backend substitution is used for the direct example
 
 ## Tasks
 
+- [x] T017 Add `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb` with the same 19-cell structure, settings/authentication and five examples as `05_direct_api.ipynb`; change all requests and result parsing to Chat Completions, document routing prerequisites and preserve original outputs.
+- [x] T018 After T017, update `demos/byom01-capability-testing/README.md` and `metadata.json`; run built-in notebook/editor checks, protocol/auth source searches and the targeted existing nbstripout hook. No Azure operations or Python validation scripts.
+- [x] T019 Add `POST /chat/completions` in `demos/byom01-capability-testing/infra/gateway.bicep` and operation-specific backend URL trace metadata in `infra/gateway-policy.xml`, preserving auth, Responses, outputs and connected-model routing; update README/05b prerequisites.
+- [x] T020 After T019, compile `demos/byom01-capability-testing/infra/gateway.bicep`, parse policy XML, check editor diagnostics and the targeted 05b hygiene hook; inspect the diff. No live deployment/inference.
+- [x] T021 Add the separate Chat Completions connection/outputs in `demos/byom01-capability-testing/infra/gateway.bicep`; adapt `notebooks/02_configure.ipynb` readback/writer and `env/.env.example`, then make `notebooks/05b_direct_api.ipynb` require `FOUNDRY_CHAT_MODEL_NAME`. Preserve original connection/settings and user outputs.
+- [x] T022 After T021, align `demos/byom01-capability-testing/README.md` and `metadata.json`; compile/inspect both connection contracts, check notebook/editor diagnostics and run targeted existing hygiene on temporary copies. No deployment, local `.env` writes or inference.
+
+Separate-connection offline evidence: Bicep 0.49.2 compiled with no diagnostics.
+Inspected the two compiled APIM connection contracts: original retains
+`upstreamSurface: responses`, Chat omits it, and each has a distinct model output
+with the same backend deployment. Notebook/editor checks reported no errors;
+Configure retains 12 cells and 05b retains 19. The configured nbstripout hook
+passed on disposable copies; verified unchanged notebook sources and stripped
+copy metadata/outputs. Original user outputs remain in five Configure cells and
+four 05b cells, including the previous failure. Demo metadata JSON and diff
+whitespace checks passed. No live deployment or new project inference evidence.
+
 - [x] T001 Adapt `demos/byom01-capability-testing/infra/gateway.bicep` and `infra/gateway-policy.xml` to permit an explicit Entra user alongside the project and trace the actual validated caller, retaining tenant/audience/backend identity behavior.
 - [x] T002 Adapt **Load Deployment Settings**, **Deploy Gateway Configuration**, and **Write Gateway Settings** in `demos/byom01-capability-testing/notebooks/02_configure.ipynb` to consume the user object ID and preserve existing `.env` fields while generating APIM direct-call settings.
 - [x] T003 Add `demos/byom01-capability-testing/notebooks/04_direct_api.ipynb` with independent APIM SDK/HTTPS poem requests, file-only settings, key-or-Entra authentication, and visible markdown-only consuming-project blockers. Reuse the existing dotenv and Responses output patterns.
@@ -70,6 +87,32 @@ and the built-in notebook summary confirmed the notebook remains unexecuted.
 No live requests, credential acquisition, or terminal scripts were used.
 
 ## Validation
+
+### Chat Completions companion (2026-11-30)
+
+- Approved Bicep follow-up: Bicep MCP compilation succeeded; inspection of the
+  compiled ARM template verified exactly two model POST operations
+  (`/responses`, `/chat/completions`), the shared policy's new operation
+  dependency, and unchanged connected-model `upstreamSurface: responses`.
+  The policy XML parsed and its trace URL expression uses the backend base plus
+  documented `context.Operation.UrlTemplate`. Editor diagnostics and targeted
+  05b nbstripout passed. No live deployment or inference was performed.
+  The missing APIM operation is fixed upstream in Bicep, not by a notebook
+  workaround; deployment remains for the user through Configure.
+- Built-in notebook summary parsed all 19 cells and reported no executions.
+  Notebook and metadata editor diagnostics reported no errors. The targeted
+  existing nbstripout hook passed without modifying the original notebook.
+- Source review found three SDK Chat Completions calls and two HTTPS
+  `chat/completions` requests, each with messages, stop-finish validation,
+  nonempty text and completion-ID output. No Responses request/output parsing
+  remains. Settings/authentication code, request-level custom-key header
+  omissions and disabled retries follow the source notebook.
+- Initial notebook-only addition: no live calls, credentials, gateway changes, backend/agent substitutions,
+  additional dependencies or catch-and-explain wrappers. Runtime compatibility
+  remains unverified for every example, particularly project/connected models.
+- The initial local client-protocol variant did not remediate the
+  Responses-only gateway. The approved Bicep follow-up above adds that operation;
+  configuring the Foundry connection for Chat Completions remains out of scope.
 
 Use the existing built-in Bicep and notebook diagnostics and the configured
 nbstripout gate. Focused offline checks may use synthetic settings and mocked

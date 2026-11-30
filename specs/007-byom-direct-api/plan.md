@@ -4,7 +4,58 @@
 
 **Branch**: `005-byom-capability-testing`
 
+## Approved Chat Completions companion delta (2026-11-30)
+
+| Source path | Decision | Delta / constraint |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/05_direct_api.ipynb` | Adapt into `05b_direct_api.ipynb` | Preserve 19-cell/heading order and settings/auth code. Use three `chat.completions.create` and two HTTPS `chat/completions` calls with messages; validate stop finish reason, text and completion ID. Do not edit the source or its outputs. |
+| `demos/byom01-capability-testing/infra/gateway.bicep` | Reuse unchanged | Existing Responses operation is not Chat Completions; document prerequisite rather than silently changing infrastructure. |
+| `demos/byom01-capability-testing/README.md`, `metadata.json` | Adapt | List the companion and separate unverified Chat Completions from historical Responses evidence. |
+| Existing setup, destroy, requirements and environment handoff | Reuse unchanged | No new dependency, credentials, endpoint fallback or architecture. |
+
+Use built-in notebook summary, diagnostics and source searches, plus the existing
+targeted nbstripout hook. Do not execute requests, acquire credentials or change
+live resources. Later authorized acceptance runs one selected example and checks
+normal completion, nonempty poem text and its completion ID; an account endpoint
+does not validate a project endpoint. No new test suite or validation scripts.
+
 ## Summary
+
+**Approved separate connection follow-up (2026-11-30):**
+
+| Source path | Decision | Delta / constraint |
+|---|---|---|
+| `demos/byom01-capability-testing/infra/gateway.bicep` | Adapt | Add `byom01-gateway-chat`, reuse the original target/static model registry, identity and audience. Omit Responses-only `upstreamSurface`; emit three separate chat connection/model outputs. Preserve every original output and the original connection. |
+| `demos/byom01-capability-testing/notebooks/02_configure.ipynb` | Adapt | Verify both connection contracts in the existing readback section; generate `FOUNDRY_CHAT_MODEL_NAME` via the existing settings writer. Preserve keys, original names and unrelated settings. |
+| `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb` | Adapt | Require the separate generated model reference; keep endpoint/auth selection and all request code. Preserve user-run successes and errors. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md`, `metadata.json` | Adapt | Document the additional model setting, full Configure handoff and unverified project compatibility. |
+
+The [published APIM connection schema](https://github.com/microsoft-foundry/foundry-samples/blob/main/infrastructure/infrastructure-setup-bicep/01-connections/apim/APIM-Connection-Objects.md)
+documents `deploymentInPath: false` as `{target}/chat/completions`; the
+[current gateway guide](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/ai-gateway#configure-the-base-url-correctly)
+documents Chat Completions when Responses is not selected. Do not invent an
+`upstreamSurface` value for Chat Completions. No new auth mode, key, API version,
+model deployment, gateway service or framework. This Bicep-first change fixes
+the missing connection/handoff, not a proven absence of project API support.
+
+Offline checks: compile and inspect both connection contracts, built-in editor/
+notebook checks and targeted hygiene on temporary copies so user outputs are
+preserved. No local `.env` writes, credentials or Azure calls. Later user-run
+acceptance: run Configure's settings, compile, deploy, readback and writer in
+order; reload 05b Foundry settings and execute one chosen example. A remaining
+deployment-not-found result remains a failed direct-project experiment, not
+permission to substitute an agent or backend.
+
+**Approved Bicep follow-up (2026-11-30):** adapt
+`demos/byom01-capability-testing/infra/gateway.bicep` by adding the
+`chat-completions` operation to the same API. Reuse the existing backend URL;
+APIM forwards the matched `/chat/completions` suffix as it does `/responses`.
+Adapt `infra/gateway-policy.xml` to compose trace backend URL from the configured
+base plus documented `context.Operation.UrlTemplate`. Preserve all validation,
+identities, outputs, the Responses operation and connection metadata.
+Adapt README/05b prerequisite prose. No app workaround, additional resource,
+new dependency or new connection. Compile with Bicep MCP, parse policy XML and
+check editor diagnostics/hygiene offline; deploy only under separate live approval.
 
 Add one notebook that reads supplied endpoint/model/authentication settings
 from `env/.env` and offers five independently runnable Responses examples:

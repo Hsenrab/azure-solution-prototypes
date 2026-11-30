@@ -33,7 +33,7 @@
           <metadata name="requestId" value="@(context.RequestId.ToString())" />
           <metadata name="apiId" value="__API_NAME__" />
           <metadata name="backendResourceId" value="__BACKEND_RESOURCE_ID__" />
-          <metadata name="backendUrl" value="__BACKEND_URL__" />
+          <metadata name="backendUrl" value='@("__BACKEND_BASE_URL__" + context.Operation.UrlTemplate)' />
           <metadata name="deploymentName" value='@((string)context.Variables["requested-model"])' />
           <metadata name="callerPrincipalId" value='@(((Jwt)context.Variables["validated-caller"]).Claims.GetValueOrDefault("oid", ""))' />
           <metadata name="statusCode" value="@(context.Response.StatusCode.ToString())" />

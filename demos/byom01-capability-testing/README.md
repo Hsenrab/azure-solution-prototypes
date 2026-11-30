@@ -108,6 +108,7 @@ deploying. This is a prototype, not a production availability configuration.
 | [03_test.ipynb](./notebooks/03_test.ipynb) | Invoke the connected model through Foundry, save correlated gateway evidence, and clean up the test version/conversation |
 | [04_foundry_tools.ipynb](./notebooks/04_foundry_tools.ipynb) | Six non-LLM service SDK examples using the existing Foundry account; Document Intelligence is key-only |
 | [05_direct_api.ipynb](./notebooks/05_direct_api.ipynb) | Pure Responses calls through APIM/Foundry via OpenAI SDK or HTTPS, plus an Azure AI Projects SDK example |
+| [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) | The same five direct examples using Chat Completions; requires compatible endpoint/gateway routing, live-unverified |
 | [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) | Create a no-tool prompt agent on the connected model with pirate-style instructions |
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
@@ -115,12 +116,52 @@ deploying. This is a prototype, not a production availability configuration.
 | [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
 | [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
 | [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
+| [X_remove_responses.ipynb](./notebooks/X_remove_responses.ipynb) | Temporarily remove or restore only the existing APIM Responses operation |
 | [X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) | Separately review and explicitly delete the backend resource group, then purge and verify its exact Foundry account |
 | [X_destroy.ipynb](./notebooks/X_destroy.ipynb) | Standard resource deletion and Cognitive Services purge |
 
 Notebook 08 exports container/tool traces with Entra authentication; local authentication stays disabled. After the version becomes active, **Grant Telemetry Access** deploys [hosted-agent-telemetry.bicep](./infra/hosted-agent-telemetry.bicep) to assign Monitoring Metrics Publisher to the agent identity on the connected Application Insights resource. The deployer needs ARM deployment and role-assignment permissions in addition to Foundry Project Manager. Allow 2-5 minutes for RBAC propagation before invoking the agent. **Check Telemetry Access** then polls for that response's tool-call span for five minutes without another model call; the signed-in user needs log-query access. A timeout leaves ingestion unverified, rather than proving RBAC failed. **Verified 2026-11-25:** the current response's `execute_tool tide_times` span was found in Application Insights, confirming Entra-authenticated container telemetry works. The final cleanup removes the version and its telemetry role assignment.
 
+Notebook 08 also has **Select Upstream API**: `USE_RESPONSES_UPSTREAM = False`
+(default) selects the existing Chat Completions connection; `True` selects the
+original Responses connection. It prints the selected model and expected upstream
+URL, and passes the reference into the new hosted version's
+`AZURE_AI_MODEL_DEPLOYMENT_NAME` environment variable. Hosted serving and
+container-to-Foundry calls remain Responses-based; only the connection's upstream
+route differs. Changing the flag requires a new hosted-agent version: clean up
+the previous test following its existing cleanup instructions, rerun setup and
+complete telemetry access for the new version before invoking it. Chat
+Completions hosted-agent routing is live-unverified; the earlier spike and
+telemetry results above are not evidence for this new mode.
+
 Notebook 09 remains reserved for the deferred hosted MAF workflow.
+
+[05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) keeps the direct API
+notebook's endpoint/authentication settings, but uses `FOUNDRY_CHAT_MODEL_NAME`
+instead of the Responses `FOUNDRY_MODEL_NAME`, with Chat Completions
+messages and choices. It makes no gateway changes: the selected APIM route must
+already expose `POST /chat/completions`, and a connected model must select that
+upstream protocol. [gateway.bicep](./infra/gateway.bicep) now defines Responses
+and Chat Completions on the same API/base URL, using the same model validation,
+caller restrictions and managed-identity backend access. Rerun
+[02_configure.ipynb](./notebooks/02_configure.ipynb) through **Write Gateway
+Settings** to deploy the added operation and separate `byom01-gateway-chat`
+connection, verify both connections, and generate `FOUNDRY_CHAT_MODEL_NAME`.
+It uses the same APIM/model/identities and omits the Responses upstream selector,
+which selects the documented Chat Completions route. The original
+`byom01-gateway` connection and `FOUNDRY_MODEL_NAME` remain Responses-based.
+Reload 05b's **Load Foundry Settings** before testing the new reference.
+Direct APIM Chat Completions has user-reported success; the new connection and
+direct project/connected-model examples remain unverified. There is no backend,
+agent or Responses fallback. Rerunning Configure also recreates Responses if it
+was temporarily removed.
+
+In [X_remove_responses.ipynb](./notebooks/X_remove_responses.ipynb), **Remove
+Responses** and **Restore Responses** execute immediately when run. Run All
+removes then restores the operation; stop after removal to leave it unavailable.
+The utility preserves APIM, policies, connected models and embeddings, and does
+not add Chat Completions. This is a temporary runtime override: the original
+configuration notebook also restores the Bicep-defined Responses operation.
 
 ## Search vectorization experiments
 
@@ -258,9 +299,11 @@ Local validation and optional live acceptance are described in the
 
 ### Connected-model evidence
 
-Configure generates ignored `env/gateway.json` containing connection/model/gateway
-identifiers, workspace ID, and project context. Do not edit it manually.
-The route is OpenAI v1 Responses, with no deployment path or `api-version`.
+Configure generates ignored `env/gateway.json` containing both connections'
+identifiers/model references, gateway/workspace ID and project context. Do not
+edit it manually. Original `connectionId`/`modelReference` remain Responses-based;
+`chatConnectionId`/`chatModelReference` identify the separate Chat Completions
+connection. Both use the same OpenAI v1 base URL, with no deployment path.
 APIM accepts the consuming project's Entra identity and, when explicitly configured,
 one additional Entra user, for the configured deployment. It authenticates to the
 fixed backend using its own identity and traces the actual validated caller.
@@ -286,11 +329,18 @@ invocation, and before creating another test.
 ### Prompt agent example
 
 [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) is a focused prompt-agent
-example using the same connected model and generated `env/gateway.json` settings.
+example using the generated `env/gateway.json` settings. Its **Select Upstream
+API** section sets `USE_RESPONSES_UPSTREAM = False` by default to select the
+existing Chat Completions connection (`chatModelReference`); `True` selects the
+original Responses connection (`modelReference`). It displays the selected model
+and expected APIM request URL without modifying either connection. Changing the
+flag requires creating a new agent version; clean up the previous test first.
 It creates no tools or web-search capability, instructs the agent to speak like a
-pirate, and asks it to explain Azure AI Foundry. The notebook makes one paid
-Responses request and then deletes only its test conversation and agent version.
-It does not create another connection or modify the gateway.
+pirate, and asks it to explain Azure AI Foundry. The application still makes one
+paid Foundry Responses request in either mode, while the selected connection
+controls the upstream protocol. Chat Completions agent routing is live-unverified.
+Cleanup deletes only this notebook's test conversation and agent version. The
+notebook does not create another connection or modify the gateway.
 
 ### Tool and toolbox agents
 
@@ -298,7 +348,15 @@ It does not create another connection or modify the gateway.
 town planning documents in `data/brackenford/` to a vector store and builds two
 pirate agents on the connected model: a **tool agent** with file search and code
 interpreter attached directly, and a **toolbox agent** with the same tools served
-through a Foundry toolbox. A separate cell selects which agent answers the sample
+through a Foundry toolbox. Its **Select Upstream API** section uses the same
+`USE_RESPONSES_UPSTREAM` flag as notebook 06: `False` (default) selects the existing
+Chat Completions connection for both agents; `True` selects the original Responses
+connection. It displays the selected reference and expected upstream URL; the
+outer Foundry Responses calls stay unchanged. When switching, clean up the
+previous test and rerun setup from **Load Gateway Settings** through both agent
+creation sections before asking questions. Chat Completions tool/toolbox routing
+is live-unverified; the historical results below do not validate that mode.
+A separate cell selects which agent answers the sample
 questions, and a failure-rate cell runs each agent 20 times. Run results: the tool
 agent and a no-tool agent failed 0 of 20; the toolbox agent failed 7 of 20 with
 intermittent `InternalServerError` (HTTP 500), so the toolbox preview is the
@@ -385,8 +443,10 @@ does not retry another method on failure.
 
 The Azure AI Projects SDK example additionally needs `AZURE_AI_PROJECT_ENDPOINT`
 without `/openai/v1/` and Entra project access, even when inference uses a key.
-All selected endpoints must already support Responses and authorize the supplied
-identity/key and model.
+All selected endpoints must support the notebook's protocol and authorize the
+supplied identity/key and model. Configure writes `FOUNDRY_MODEL_NAME` for the
+Responses notebook and `FOUNDRY_CHAT_MODEL_NAME` for 05b, preserving shared
+endpoint/authentication settings. Do not substitute the Responses reference in 05b.
 
 **Direct APIM user access**
 

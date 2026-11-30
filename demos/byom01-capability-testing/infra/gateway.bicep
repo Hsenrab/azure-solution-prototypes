@@ -12,6 +12,7 @@ param location string = resourceGroup().location
 param allowedUserObjectId string = ''
 
 var connectionName = 'byom01-gateway'
+var chatConnectionName = 'byom01-gateway-chat'
 var apiName = 'byom01-responses'
 var backendName = 'byom01-gpt54'
 var apiPath = 'byom01/openai/v1'
@@ -37,7 +38,7 @@ var policyXml = replace(
         '__BACKEND_NAME__', backendName),
       '__API_NAME__', apiName),
     '__BACKEND_RESOURCE_ID__', backendResourceId),
-  '__BACKEND_URL__', '${backendBaseUrl}/responses')
+  '__BACKEND_BASE_URL__', backendBaseUrl)
 
 resource foundry 'Microsoft.CognitiveServices/accounts@2026-09-01' existing = {
   name: foundryAccountName
@@ -145,7 +146,7 @@ resource api 'Microsoft.ApiManagement/service/apis@2024-05-01' = {
   parent: apim
   name: apiName
   properties: {
-    displayName: 'BYOM GPT-5.4 Responses'
+    displayName: 'BYOM GPT-5.4 Responses and Chat Completions'
     path: apiPath
     protocols: ['https']
     subscriptionRequired: false
@@ -163,6 +164,16 @@ resource operation 'Microsoft.ApiManagement/service/apis/operations@2024-05-01' 
   }
 }
 
+resource chatCompletionsOperation 'Microsoft.ApiManagement/service/apis/operations@2024-05-01' = {
+  parent: api
+  name: 'chat-completions'
+  properties: {
+    displayName: 'Invoke GPT-5.4 Chat Completions'
+    method: 'POST'
+    urlTemplate: '/chat/completions'
+  }
+}
+
 resource policy 'Microsoft.ApiManagement/service/apis/policies@2024-05-01' = {
   parent: api
   name: 'policy'
@@ -170,7 +181,7 @@ resource policy 'Microsoft.ApiManagement/service/apis/policies@2024-05-01' = {
     format: 'xml'
     value: policyXml
   }
-  dependsOn: [backend, backendAccess, operation]
+  dependsOn: [backend, backendAccess, operation, chatCompletionsOperation]
 }
 
 resource connection 'Microsoft.CognitiveServices/accounts/projects/connections@2026-09-01' = {
@@ -206,9 +217,33 @@ resource connection 'Microsoft.CognitiveServices/accounts/projects/connections@2
   dependsOn: [policy]
 }
 
+resource chatConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2026-09-01' = {
+  parent: project
+  name: chatConnectionName
+  properties: {
+    category: 'ApiManagement'
+    target: connection.properties.target
+    // Published Bicep types lag the runtime contract used by Microsoft's Foundry samples.
+    #disable-next-line BCP036
+    authType: 'ProjectManagedIdentity'
+    audience: tokenAudience
+    isSharedToAll: false
+    credentials: {}
+    metadata: {
+      // Omitting upstreamSurface selects the documented Chat Completions route.
+      deploymentInPath: 'false'
+      customHeaders: '{}'
+      models: connection.properties.metadata.models
+    }
+  }
+}
+
 output connectionName string = connection.name
 output connectionId string = connection.id
 output modelReference string = '${connection.name}/${backendDeploymentName}'
+output chatConnectionName string = chatConnection.name
+output chatConnectionId string = chatConnection.id
+output chatModelReference string = '${chatConnection.name}/${backendDeploymentName}'
 output gatewayUrl string = connection.properties.target
 output apiId string = api.name
 output backendResourceId string = backendResourceId

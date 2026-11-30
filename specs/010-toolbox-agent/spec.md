@@ -16,6 +16,25 @@ Insights.
 uploaded documents using file search and code interpreter, both attached directly
 (tool agent) and bundled in a toolbox (toolbox agent).
 
+## Approved extension: upstream selection (2026-11-30)
+
+Reuse notebook 06's dedicated **Select Upstream API** pattern in notebook 07.
+`USE_RESPONSES_UPSTREAM = False` selects the existing `chatModelReference`
+connection; `True` selects the original `modelReference`. Display the selected
+reference and expected `/chat/completions` or `/responses` upstream URL. Both
+agent definitions must consume the selected reference.
+
+Keep tools, documents, identity/authentication, outer Foundry Responses calls,
+agent selection, cleanup and historical results unchanged. No new connections,
+Bicep edits, retries or fallback paths. Changing mode requires recreating both
+agent versions; clean up the previous test and rerun setup first. Missing
+generated settings fail normally, without a wrapper.
+
+Acceptance for this edit is built-in notebook/editor checks and source inspection
+of both mappings and both agent consumers. No terminal validation or live calls
+are authorized by this extension. Chat Completions tool/toolbox routing remains
+live-unverified; the following historical results do not validate that mode.
+
 ## Result
 
 Live testing (20 file-search calls per agent, same question, model, vector store

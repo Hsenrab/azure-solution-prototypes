@@ -4,6 +4,25 @@
 
 ## Summary
 
+**Approved upstream selection extension (2026-11-30):** adapt only the existing
+prompt-agent notebook and directly related documentation/feature artifacts.
+
+| Source path | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/06_prompt_agent.ipynb` | Adapt | Add **Select Upstream API** after loading settings, default False, select the exact existing generated reference, display the expected route, and pass the reference into `PromptAgentDefinition`. Preserve existing outputs and all invocation/cleanup code. |
+| `demos/byom01-capability-testing/infra/gateway.bicep`, `notebooks/02_configure.ipynb` | Reuse unchanged | Both distinct protocol connections and generated references already exist; do not mutate them from the agent notebook. |
+| `demos/byom01-capability-testing/README.md`, `metadata.json` | Adapt | Explain flag values, default, agent recreation and unchanged client-facing Responses API. Keep live Chat Completions agent behavior unverified. |
+| `specs/009-prompt-agent/spec.md`, `tasks.md` | Adapt | Record the bounded extension and actual offline evidence. |
+
+Use built-in editing, notebook summaries and diagnostics, not terminal or Python
+validation scripts. Inspect both branch mappings and agent consumption. Preserve
+user execution evidence; do not strip saved outputs as incidental cleanup.
+The existing notebook hygiene gate remains required before committing, but is
+not claimed as run for this built-in-only edit. No new dependencies, test
+harness, authentication strategy, deployment or paid invocation. For a later
+authorized live run, load settings, select the upstream API, create/invoke the
+agent, inspect the nonempty pirate-style response and clean up its test resources.
+
 Add a focused prompt-agent notebook to the existing BYOM demo. Reuse the
 connected-model settings, `AIProjectClient` setup, `PromptAgentDefinition`
 construction, and targeted cleanup from `03_test.ipynb`, changing only the

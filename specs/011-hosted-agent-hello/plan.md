@@ -43,6 +43,29 @@ Validation journey: run notebook 08 top to bottom. The user confirmed the versio
 
 None.
 
+## Approved extension: upstream selection (2026-11-30)
+
+| Source path | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/06_prompt_agent.ipynb`, `demos/byom01-capability-testing/notebooks/07_toolbox_agent.ipynb` | Reuse unchanged | Copy the dedicated default-False selector pattern. |
+| `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` | Adapt | Add the selector after loading settings and pass `model_reference` into the hosted version's model environment variable. Preserve Responses protocol, packaging, telemetry, invocation, cleanup and evidence. |
+| `demos/byom01-capability-testing/hosted_agent_hello/` | Reuse unchanged | Existing code already reads the model environment variable; keep `FoundryChatClient`, custom tool and `ResponsesHostServer`. |
+| `demos/byom01-capability-testing/infra/gateway.bicep`, `demos/byom01-capability-testing/infra/hosted-agent-telemetry.bicep`, `demos/byom01-capability-testing/notebooks/02_configure.ipynb` | Reuse unchanged | Existing connections, generated references, identity/network constraints and telemetry lifecycle already satisfy the selector. |
+| `demos/byom01-capability-testing/README.md`, `demos/byom01-capability-testing/metadata.json`, `specs/011-hosted-agent-hello/spec.md`, `specs/011-hosted-agent-hello/tasks.md` | Adapt | Document the bounded change, required new version/telemetry setup and separate offline evidence from historical live results. |
+
+Use built-in tools only for notebook parsing, editor diagnostics and inspection
+of both mappings/environment consumption. Preserve saved outputs and the
+existing notebook hygiene gate; the hook is not claimed as run for this edit.
+No new helper, dependency, infrastructure behavior, auth strategy, live resource
+operation or paid inference. Subscription targeting, generated environment
+handoff and canonical setup/destroy flows are unchanged.
+
+For a separately authorized live run: select upstream, package source, create a
+new hosted version, wait until active, complete telemetry access, ask for tide
+times and check the matching tool span. Clean up the test version and its
+notebook-managed telemetry role, respecting externally managed assignments.
+The expected upstream URL alone does not verify runtime routing.
+
 ## Entra telemetry correction
 
 Adapt notebook 08's deployment environment: read the existing tracing connection metadata instead of the API-key-only SDK helper and explicitly select Entra export. Add `infra/hosted-agent-telemetry.bicep` using the role-assignment pattern from `infra/gateway.bicep`, scoped only to the connected Application Insights resource and the active hosted agent identity. Adapt the Bicep compilation and `ResourceManagementClient` deployment flow from `02_configure.ipynb`; run it after the agent becomes active, without redeploying the gateway. Delete the notebook-managed role assignment with the version during cleanup.
