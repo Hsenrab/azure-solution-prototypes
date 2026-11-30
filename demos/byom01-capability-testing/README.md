@@ -1,7 +1,8 @@
 # BYOM capability testing
 
 Test a Foundry connected model through an APIM gateway, explore non-LLM Foundry
-Tools, and compare direct model API calls. Use the deployment notebooks to build
+Tools, compare direct model API calls, and experiment with Search integrated
+vectorization. Use the deployment notebooks to build
 the demo or run the Tools/Direct API examples against independently deployed resources.
 
 ## Problem and hypothesis
@@ -10,6 +11,10 @@ Provisioning resources does not make a gateway-managed model usable from Foundry
 An engineer should be able to configure a connected model using managed identities,
 invoke GPT-5.4 through APIM from Foundry, and correlate the response with successful
 gateway backend evidence.
+
+The Search extension tests whether the same Blob ingestion/query pipeline can
+establish a direct-Foundry baseline and distinguish compatible embedding routes
+from rejected configurations. Registration or deployment alone is not success.
 
 ## Resource foundation and model backend
 
@@ -20,11 +25,17 @@ gateway backend evidence.
 | Foundry IQ (Azure AI Search) | Standard (S1) | 1 replica, 1 partition |
 | Backend Microsoft Foundry (`AIServices`) | S0 | Separate account with one project, hosting GPT-5.4 |
 | Backend `gpt-5.4` deployment | GlobalStandard | 100 units (100,000 TPM) |
+| Consumer and backend `text-embedding-3-small` | GlobalStandard | Matching catalog version and default capacity; 1,536 dimensions |
+| Experiment Blob Storage | Standard_LRS | Key-disabled StorageV2, ten synthetic Markdown source blobs |
+| Experiment-only APIM gateways | Premium classic and Premium v2 | Separate services, one unit each; deployed only in notebook 10 |
 | Application Insights + Log Analytics | Workspace-based / PerGB2018 | One demo-owned telemetry destination, 30-day workspace retention |
 
 Consumer region: **UK South**. Backend region: **Sweden Central**,
 in a second resource group in the same selected subscription. GlobalStandard
-inference may process outside Sweden; this is not a Sweden-only residency guarantee.
+inference for GPT-5.4 and embeddings may process outside their resource regions;
+this is not a regional residency guarantee.
+The deployment notebook sets the `Billing=X` tag on both resource groups and
+may replace other group tags on rerun. Resource tags are not inherited automatically.
 All service endpoints are public and authenticated.
 Infrastructure is defined in [main.bicep](./infra/main.bicep).
 The separate account/model are defined in [backend.bicep](./infra/backend.bicep).
@@ -40,9 +51,9 @@ consumer behavior. The backend includes `byom01-backend-project` (with the defau
 demo ID) for Foundry portal navigation. GPT-5.4 remains an account-level deployment;
 the backend project does not change the gateway route or host another model.
 
-**Out of scope**: Search/RAG ingestion, knowledge bases, Foundry IQ connections,
+**Out of scope**: RAG answer generation, knowledge bases, Foundry IQ connections,
 Foundry IQ agent tools, evaluations, streaming tests, failover, and load testing.
-Provisioning the search resource does not create a retrieval flow.
+Notebook 10 adds Blob ingestion and vector retrieval, not an answering LLM.
 
 **Costs**: APIM Standard and Search S1 have ongoing capacity charges even when
 idle. Foundry uses S0; the backend deploys a pay-per-token model, but the
@@ -69,7 +80,8 @@ deploying. This is a prototype, not a production availability configuration.
   backend account and telemetry component.
 - **Deployment capacity:** available standard-tier capacity in UK South, or another region you choose
   for the consumer before deploying, and GPT-5.4 GlobalStandard quota in
-  Sweden Central for the backend. The notebook resolves the current generally
+  Sweden Central for the backend, plus `text-embedding-3-small` GlobalStandard
+  quota in both regions. The notebook resolves the current generally
   available default model version from the regional catalog. No automatic model,
   region, subscription, or SKU fallback is used.
 - **Deployment policy:** subscription policy must permit the public-access design. Do not bypass policy
@@ -99,9 +111,111 @@ deploying. This is a prototype, not a production availability configuration.
 | [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) | Create a no-tool prompt agent on the connected model with pirate-style instructions |
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
+| [10_search_integrated_vectorization.ipynb](./notebooks/10_search_integrated_vectorization.ipynb) | Run the same Search pipeline through the existing shared Standard APIM, without deleting the gateway |
+| [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
+| [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
+| [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
+| [X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) | Separately review and explicitly delete the backend resource group, then purge and verify its exact Foundry account |
 | [X_destroy.ipynb](./notebooks/X_destroy.ipynb) | Standard resource deletion and Cognitive Services purge |
 
 Notebook 08 exports container/tool traces with Entra authentication; local authentication stays disabled. After the version becomes active, **Grant Telemetry Access** deploys [hosted-agent-telemetry.bicep](./infra/hosted-agent-telemetry.bicep) to assign Monitoring Metrics Publisher to the agent identity on the connected Application Insights resource. The deployer needs ARM deployment and role-assignment permissions in addition to Foundry Project Manager. Allow 2-5 minutes for RBAC propagation before invoking the agent. **Check Telemetry Access** then polls for that response's tool-call span for five minutes without another model call; the signed-in user needs log-query access. A timeout leaves ingestion unverified, rather than proving RBAC failed. **Verified 2026-11-25:** the current response's `execute_tool tide_times` span was found in Application Insights, confirming Entra-authenticated container telemetry works. The final cleanup removes the version and its telemetry role assignment.
+
+Notebook 09 remains reserved for the deferred hosted MAF workflow.
+
+## Search vectorization experiments
+
+Notebook [10](./notebooks/10_search_integrated_vectorization.ipynb) mirrors the
+experiments using the Standard APIM already configured by
+[02_configure.ipynb](./notebooks/02_configure.ipynb). Run the shared foundation
+steps below first. Notebook 10 adds a native embeddings API through
+[search-existing-gateway.bicep](./infra/search-existing-gateway.bicep), then runs
+the same configure, index, query and gateway-evidence steps. It uses Search's
+managed identity as caller and APIM's identity for backend embeddings, not a
+connected embedding model. The Responses API and GPT-5.4 connection are unchanged.
+Its Search objects use `byom01-embedding-existing-apim` and fresh results save to
+`outputs/search-experiment-existing-apim.json`. It retains the shared gateway,
+embedding API, backend access, diagnostics and Search objects; its final gateway
+cleanup sections are intentionally non-destructive. Standard compatibility is
+unverified until measured; successful Premium runs do not establish it.
+
+**Not live-verified.** Run the shared deployment's **Select Matching Embeddings and
+Check Quota** and **Deploy Search Foundation**, then **Write env/.env**.
+The [foundation template](./infra/search-foundation.bicep) adds matching embeddings
+in the existing UK South/Sweden Central accounts and authenticated Blob Storage;
+[main.bicep](./infra/main.bicep) defines Search identity/Entra access.
+No Premium service is provisioned in the shared deployment notebook.
+Rerun setup's dependency-installation step after updating the repository.
+
+Open the relevant experiment notebook from the table above. Each notebook has
+matching sections for Search configuration, indexing and querying.
+For the no-APIM comparison, all ten
+[synthetic education-support files](./data/education-support/) must contribute
+chunks, vectors must be nonempty, and all three fixed text queries must retrieve
+their expected source within the top three. Inspect passages too. Search performs
+both indexing-time and query-time embeddings; no local-vector or keyword fallback
+is used.
+
+| Test | Route | Interpretation |
+|---|---|---|
+| Search without APIM | Search -> consuming Foundry embedding deployment | Direct comparison without APIM |
+| Premium classic | Search -> new Premium classic APIM -> backend Foundry | Explicitly outside the documented Search/APIM tier boundary |
+| Premium v2 | Search -> new Premium v2 APIM -> backend Foundry | Documented gateway route; still needs measured success |
+
+See [Search/APIM support](https://learn.microsoft.com/en-us/azure/search/search-how-to-configure-azure-openai-api-management)
+for the gateway support boundary. Failures preserve original details and dependent
+stages remain not-run. Premium classic failure does not block Premium v2. The no-APIM test is
+not a prerequisite for the gateway tests. Same corpus, model/version/
+dimensions, chunking and queries are used throughout; identical rankings are not
+required.
+
+The user needs **Search Service Contributor**, workspace query access, and appropriate ARM
+deployment, backend role-assignment, APIM delete/purge rights.
+The foundation assigns **Storage Blob Data Contributor** on the experiment
+container and **Search Index Data Reader** on the Search service to the signed-in
+Azure CLI user; the experiment notebook must use that same identity. These roles
+do not provide network access.
+Search uses its system identity for Blob/direct embeddings; APIM validates the
+selected caller and uses its own identity for backend embeddings. No shared keys
+or broad automatic user grants are added. Keep the generated subscription and
+regions; quota, policy or capacity failures do not trigger fallback.
+
+Running the deployment step in a Premium notebook creates a chargeable gateway.
+**Each gateway has ongoing capacity charges even when idle. Closing the notebook
+is not cleanup.** Indexing, query embeddings, Blob Storage and telemetry also
+incur charges. Gateway creation can take a long time.
+
+Each Premium notebook records ownership and its exact target in a separate
+ignored `env/search-experiment-premium-classic.json` or
+`env/search-experiment-premium-v2.json`, including partial-failure targets.
+Do not remove the manifest while its resources remain. Reruns resume only
+matching ownership-tagged services; they never adopt a pre-existing service
+just because its name matches.
+
+**Check Gateway Evidence** queries resource-specific `ApiManagementGatewayLogs`
+with exact service/API/backend and serial stage windows, without logging request/
+response bodies or credential headers. Both successful backend stages are needed
+to verify a gateway route. Delayed logs remain pending; recheck logs without
+repeating inference. This does not restore the unrelated broken App Insights
+logger. **Review Results** displays that experiment's outcome. Results start
+fresh for each run; each stage writes to its own ignored
+`outputs/search-experiment-<route>.json`, overwriting that route's previous result.
+
+At the end of each Premium notebook, run **Delete Gateway**, **Purge Deleted
+Gateway**, then **Verify Gateway Cleanup**. Each reloads its persisted target
+independently after a kernel restart or failed experiment. Running delete or purge
+executes it immediately, including when using Run All; verification reports
+remaining or unverified targets as failures.
+Only that experiment-owned Premium service and its new backend assignments are
+removed. Recreating it is an explicit deployment step.
+
+Retained for later runs: Standard APIM, GPT-5.4 and its original connection,
+Search/indexes, Blob Storage, embeddings and telemetry. Any previously created
+embedding API/connection from the removed experiment is also left untouched.
+Shared resources can still incur charges; use the existing full
+demo destroy journey when finished. Assistant-only validation must additionally
+remove resources created solely for that validation, never pre-existing groups.
+After testing, rerun [the original connected-model test](./notebooks/03_test.ipynb)
+with its normal test-version cleanup to confirm GPT-5.4 remains unaffected.
 
 1. Open setup and run **Step 1**. Switch to **Python (byom01-capability-testing)**
    before running **Step 2** and **Step 3**.
@@ -331,21 +445,16 @@ az account set --subscription "<saved-subscription-id>"
 
 ### Delete the backend
 
-The standard destroy notebook targets one group at a time.
-In a fresh demo kernel, run this before its **Step 1** (do not save it in the
-notebook):
-
-```python
-import os
-from dotenv import dotenv_values
-
-settings = dotenv_values("../env/.env")
-os.environ["AZURE_RESOURCE_GROUP"] = settings["AZURE_BACKEND_RESOURCE_GROUP"]
-os.environ["AZURE_AI_ENDPOINT"] = settings["AZURE_BACKEND_ENDPOINT"]
-```
-
-Run the review, deletion, Foundry purge, and resource-group removal steps.
-Confirm the backend group and its soft-deleted Foundry account are gone.
+Use [X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) to review the
+exact subscription, group, account and group contents. Set its separate deletion
+and purge confirmations only after reviewing the targets. Deletion removes the
+whole backend group and everything in it; purge is permanent. The notebook can
+also purge the exact backend account after the group was already deleted.
+When deployment failed before settings were generated, enter the actual backend
+subscription, group, location and account name in **Select Backend Targets**;
+read those values from the deployment output or Azure portal, not guesses.
+The consumer group remains separate. Neither deleting nor recreating the backend
+guarantees that a concurrent deployment conflict is resolved.
 
 ### Delete the consumer
 
@@ -385,10 +494,10 @@ the notebook's Cognitive Services verification alone does not verify APIM.
 ### Cleanup after a partial deployment
 
 If backend deployment failed before settings were written, use
-`BACKEND_RESOURCE_GROUP` and `BACKEND_LOCATION` from deployment configuration.
-List that exact group, record the actual backend account name/endpoint, and use
-the explicit environment targeting below to run the standard destroy flow.
-Handle the consumer group separately; do not use its endpoint to purge the backend.
+[X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) with the actual
+subscription, `BACKEND_RESOURCE_GROUP`, `BACKEND_LOCATION`, and backend account
+name from the deployment configuration/output or Azure portal. Handle the
+consumer group separately; never purge an account without identifying it.
 
 If the resource group was not created, there is nothing to delete. Otherwise,
 select the exact deployment subscription as above and list that group's

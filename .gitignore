@@ -34,6 +34,9 @@ demos/search02-hybrid-pagination/.venv-preview/
 !.env.example
 demos/byom01-capability-testing/env/gateway.json
 demos/byom01-capability-testing/env/test-evidence.json
+demos/byom01-capability-testing/env/search-experiment.json
+demos/byom01-capability-testing/env/search-experiment-premium-classic.json
+demos/byom01-capability-testing/env/search-experiment-premium-v2.json
 
 # IDE
 .vscode/

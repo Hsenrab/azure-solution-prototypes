@@ -68,6 +68,9 @@ resource apim 'Microsoft.ApiManagement/service@2024-05-01' = {
 resource search 'Microsoft.Search/searchServices@2026-11-01' = {
   name: searchName
   location: location
+  identity: {
+    type: 'SystemAssigned'
+  }
   sku: {
     name: 'standard'
   }
@@ -76,6 +79,11 @@ resource search 'Microsoft.Search/searchServices@2026-11-01' = {
     partitionCount: 1
     hostingMode: 'Default'
     publicNetworkAccess: 'Enabled'
+    authOptions: {
+      aadOrApiKey: {
+        aadAuthFailureMode: 'http403'
+      }
+    }
   }
 }
 

@@ -47,6 +47,9 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2026-09-01' = {
     displayName: 'BYOM GPT-5.4 backend'
     description: 'Project for navigating the backend account and model deployment in Foundry'
   }
+  dependsOn: [
+    model
+  ]
 }
 
 resource model 'Microsoft.CognitiveServices/accounts/deployments@2026-09-01' = {
