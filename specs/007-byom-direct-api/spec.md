@@ -35,7 +35,33 @@ live key authentication and an additional post-policy agent replay were not run.
 The user accepted manual notebook runs plus built-in checks and source inspection
 for this prototype, without a permanent test harness or duplicate paid requests.
 
-## Approved Chat Completions companion (2026-11-30)
+## Approved 05b APIM-only revision (2026-12-01)
+
+Keep all 19 cells and section headings/order so 05b mirrors notebook 05. Preserve
+the APIM settings, authentication, SDK/HTTPS request code and saved successes.
+Replace the five Foundry code positions (settings, authentication and three
+requests) with non-executable Markdown placeholders linking to the APIM examples.
+Remove their failed outputs and obsolete Foundry prerequisites from 05b. Update
+README/metadata and the stale 05b reference in the environment example comment;
+leave notebook 05, Configure, environment producers, Bicep,
+connections and agents unchanged.
+
+Observed result retained from the removed experiment: direct APIM SDK/HTTPS
+requests returned poems and completion IDs using Entra. Direct Foundry project
+Chat Completions calls through OpenAI SDK, HTTPS and the AI Projects SDK factory
+returned HTTP 404, including with `byom01-gateway-chat/gpt-5.4`.
+The SDK errors reported deployment-not-found. This is a failed direct-project
+experiment in this configuration, not proof of universal unsupported capability;
+agent Responses calls through a Chat Completions connection are a separate path.
+
+This supersedes only the runnable Foundry portions of the historical companion
+and separate-connection experiments below. Acceptance: the same headings/order
+and 19-cell layout, exactly four Python cells (APIM settings/authentication and
+two requests), no Foundry executable code or failed outputs, working internal
+APIM links and preserved APIM evidence. Use built-in checks only; no live calls,
+fallbacks, wrappers, new dependencies or automatic changes to resources.
+
+## Initial Chat Completions companion (2026-11-30; historical)
 
 Add `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb`, preserving
 the original notebook and saved outputs. The companion hypothesis is that each
@@ -65,7 +91,7 @@ offline compilation and XML/editor checks, not live deployment or paid inference
 
 ## Problem and hypothesis
 
-**Approved separate Chat Completions connection (2026-11-30):** the user reported
+**Separate Chat Completions connection experiment (2026-11-30; historical):** the user reported
 direct APIM Chat Completions success but the consuming project's original
 `byom01-gateway/gpt-5.4` reference returned deployment-not-found on Chat
 Completions. Configure a separate `byom01-gateway-chat` connection using the

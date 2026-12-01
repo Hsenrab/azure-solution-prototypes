@@ -13,6 +13,24 @@ reported as passed. No agent/backend substitution is used for the direct example
 
 ## Tasks
 
+- [x] T023 In `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb`, replace Foundry setup/authentication and the three failed request cells with Markdown placeholders linking to APIM. Keep 19 cells, heading order, APIM code and saved successes; remove Foundry-only prerequisites and failed outputs.
+- [x] T024 After T023, update `demos/byom01-capability-testing/README.md`, `metadata.json`, the obsolete 05b comment in `env/.env.example` and existing feature spec/plan with the runnable APIM scope and historical direct-project 404 result; preserve settings/producers, infrastructure and agent examples.
+- [x] T025 After T023/T024, use built-in notebook/editor checks and source inspection to verify four Python cells, preserved layout/APIM behavior and no Foundry execution or failed outputs. No terminal scripts, live calls or incidental output stripping.
+
+T025 evidence (2026-12-01): built-in notebook summary parsed all 19 cells,
+with four Python cells and Markdown-only Foundry positions. Editor diagnostics
+reported no errors in 05b or demo metadata. Source inspection confirms the same
+11 second-level headings/order as notebook 05, one APIM SDK request and one APIM
+HTTPS request, unchanged APIM authentication/result checks and preserved settings
+output and both successful poem/completion-ID outputs. No Foundry executable
+symbols, settings requirements or error outputs remain in 05b. Placeholder links
+target the retained APIM headings. No edits to notebook 05, Configure, Bicep,
+connections, agents or dependencies; no retry/fallback/catch wrapper was added.
+The notebook editor tool failed before editing; the built-in file patch tool was
+used instead. No terminal command, notebook execution, hygiene hook or Azure
+operation was run. The direct-project failure is recorded in the spec rather
+than presented as a universal platform limitation or a fixed service bug.
+
 - [x] T017 Add `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb` with the same 19-cell structure, settings/authentication and five examples as `05_direct_api.ipynb`; change all requests and result parsing to Chat Completions, document routing prerequisites and preserve original outputs.
 - [x] T018 After T017, update `demos/byom01-capability-testing/README.md` and `metadata.json`; run built-in notebook/editor checks, protocol/auth source searches and the targeted existing nbstripout hook. No Azure operations or Python validation scripts.
 - [x] T019 Add `POST /chat/completions` in `demos/byom01-capability-testing/infra/gateway.bicep` and operation-specific backend URL trace metadata in `infra/gateway-policy.xml`, preserving auth, Responses, outputs and connected-model routing; update README/05b prerequisites.

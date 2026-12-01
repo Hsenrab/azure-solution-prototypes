@@ -108,7 +108,7 @@ deploying. This is a prototype, not a production availability configuration.
 | [03_test.ipynb](./notebooks/03_test.ipynb) | Invoke the connected model through Foundry, save correlated gateway evidence, and clean up the test version/conversation |
 | [04_foundry_tools.ipynb](./notebooks/04_foundry_tools.ipynb) | Six non-LLM service SDK examples using the existing Foundry account; Document Intelligence is key-only |
 | [05_direct_api.ipynb](./notebooks/05_direct_api.ipynb) | Pure Responses calls through APIM/Foundry via OpenAI SDK or HTTPS, plus an Azure AI Projects SDK example |
-| [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) | The same five direct examples using Chat Completions; requires compatible endpoint/gateway routing, live-unverified |
+| [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) | Direct APIM Chat Completions via SDK/HTTPS; Foundry Markdown placeholders retain notebook 05's layout |
 | [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) | Create a no-tool prompt agent on the connected model with pirate-style instructions |
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
@@ -136,25 +136,31 @@ telemetry results above are not evidence for this new mode.
 
 Notebook 09 remains reserved for the deferred hosted MAF workflow.
 
-[05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) keeps the direct API
-notebook's endpoint/authentication settings, but uses `FOUNDRY_CHAT_MODEL_NAME`
-instead of the Responses `FOUNDRY_MODEL_NAME`, with Chat Completions
-messages and choices. It makes no gateway changes: the selected APIM route must
-already expose `POST /chat/completions`, and a connected model must select that
-upstream protocol. [gateway.bicep](./infra/gateway.bicep) now defines Responses
-and Chat Completions on the same API/base URL, using the same model validation,
-caller restrictions and managed-identity backend access. Rerun
+[05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) keeps notebook 05's
+19-cell layout and section order, but only its two direct APIM Chat Completions
+examples are runnable. Run **Load Endpoint Settings** and **Configure
+Authentication**, then choose **APIM via SDK** or **APIM via HTTPS**. Saved
+user-run outputs show successful Entra calls; live API-key mode was not tested.
+The Foundry settings/authentication and three request positions are Markdown
+placeholders linking back to those APIM examples. No Foundry settings are needed
+by 05b, and no failing Foundry request or automatic fallback is executed.
+
+The direct Foundry project Chat Completions experiments returned HTTP 404,
+including with `byom01-gateway-chat/gpt-5.4`; that observed result is retained in
+[spec 007](../../specs/007-byom-direct-api/spec.md). This is not a universal
+Foundry Chat Completions limitation and does not change notebook 05's Responses
+examples or the connected-model agent examples.
+
+The APIM route must already expose `POST /chat/completions`.
+[gateway.bicep](./infra/gateway.bicep) defines Responses and Chat Completions on
+the same API/base URL with the same model validation, caller restrictions and
+managed-identity backend access. If needed, run
 [02_configure.ipynb](./notebooks/02_configure.ipynb) through **Write Gateway
-Settings** to deploy the added operation and separate `byom01-gateway-chat`
-connection, verify both connections, and generate `FOUNDRY_CHAT_MODEL_NAME`.
-It uses the same APIM/model/identities and omits the Responses upstream selector,
-which selects the documented Chat Completions route. The original
-`byom01-gateway` connection and `FOUNDRY_MODEL_NAME` remain Responses-based.
-Reload 05b's **Load Foundry Settings** before testing the new reference.
-Direct APIM Chat Completions has user-reported success; the new connection and
-direct project/connected-model examples remain unverified. There is no backend,
-agent or Responses fallback. Rerunning Configure also recreates Responses if it
-was temporarily removed.
+Settings** to deploy the operation and generate APIM settings. Configure still
+creates both connections and writes `FOUNDRY_CHAT_MODEL_NAME`; 05b no longer
+consumes that setting. The separate Chat connection remains available to the
+agent examples, and the original Responses connection/settings are unchanged.
+Rerunning Configure also recreates Responses if it was temporarily removed.
 
 In [X_remove_responses.ipynb](./notebooks/X_remove_responses.ipynb), **Remove
 Responses** and **Restore Responses** execute immediately when run. Run All

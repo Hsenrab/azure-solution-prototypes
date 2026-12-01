@@ -4,7 +4,28 @@
 
 **Branch**: `005-byom-capability-testing`
 
-## Approved Chat Completions companion delta (2026-11-30)
+## Approved 05b APIM-only revision (2026-12-01)
+
+| Source path | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb` | Adapt | Keep 19 cells/headings/order; convert five Foundry code positions to Markdown placeholders with APIM links. Remove their code/outputs and obsolete prerequisites. Preserve all APIM code, metadata and saved results. |
+| `demos/byom01-capability-testing/notebooks/05_direct_api.ipynb` | Reuse unchanged | Heading/layout reference only; retain Responses examples and user evidence. |
+| `demos/byom01-capability-testing/README.md`, `demos/byom01-capability-testing/metadata.json`, `demos/byom01-capability-testing/env/.env.example`, `specs/007-byom-direct-api/spec.md`, `specs/007-byom-direct-api/tasks.md` | Adapt | Describe two runnable APIM examples, Foundry placeholders and the observed direct-project 404 without a universal support claim. Correct the obsolete environment example comment without changing settings/producers. Retain the failed experiment as history. |
+| Existing gateway Bicep/policy, Configure, environment producers, connections, agents and dependencies | Reuse unchanged | No platform remediation or runtime fallback is being introduced; direct APIM is the explicit user-selected path. |
+
+Use built-in notebook summary, diagnostics and source inspection. Verify four
+remaining Python cells, both request forms, unchanged APIM authentication/output
+handling and matching heading order. Do not run notebook cells, acquire tokens,
+deploy, strip preserved APIM outputs or run terminal/Python validation scripts.
+The existing notebook hygiene gate remains required before committing, but is
+not claimed as run for this built-in-only revision.
+
+For a separately authorized live run, load APIM settings/authentication and run
+one SDK or HTTPS request; expect a nonempty poem, normal stop finish reason and
+completion ID. Foundry placeholders make no requests and need no credentials.
+This revision supersedes the executable Foundry companion decisions below only.
+
+## Initial Chat Completions companion delta (2026-11-30; historical)
 
 | Source path | Decision | Delta / constraint |
 |---|---|---|
