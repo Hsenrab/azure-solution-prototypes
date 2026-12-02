@@ -113,6 +113,7 @@ deploying. This is a prototype, not a production availability configuration.
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
 | [10_search_integrated_vectorization.ipynb](./notebooks/10_search_integrated_vectorization.ipynb) | Run the same Search pipeline through the existing shared Standard APIM, without deleting the gateway |
+| [11_foundry_evaluation.ipynb](./notebooks/11_foundry_evaluation.ipynb) | Preview: test a built-in coherence evaluator with the Chat Completions connected model as judge |
 | [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
 | [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
 | [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
@@ -135,6 +136,14 @@ Completions hosted-agent routing is live-unverified; the earlier spike and
 telemetry results above are not evidence for this new mode.
 
 Notebook 09 remains reserved for the deferred hosted MAF workflow.
+
+Notebook 11 submits one inline question and answer to Foundry's built-in coherence
+evaluator, using the existing Chat Completions connected model as its judge. It
+requires the configured project, [evaluation permissions](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-permissions),
+and the updated setup dependencies. The preview feature may not be available in
+every region. Running it incurs model inference charges; inspect the score and
+delete the test evaluation in the notebook. The connected-model evaluation
+scenario has not yet been live-verified.
 
 [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) keeps notebook 05's
 19-cell layout and section order, but only its two direct APIM Chat Completions
