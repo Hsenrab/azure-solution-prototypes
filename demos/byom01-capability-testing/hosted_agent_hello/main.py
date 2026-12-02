@@ -22,7 +22,7 @@ def tide_times(port: str) -> str:
 agent = Agent(
     client=FoundryChatClient(
         project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
-        model=os.environ["AZURE_AI_MODEL_DEPLOYMENT_NAME"],
+        model=os.environ["FOUNDRY_MODEL_DEPLOYMENT_NAME"],
         credential=DefaultAzureCredential(),
     ),
     instructions="You are a helpful assistant. Always speak like a pirate. Use the tide_times tool for tide questions.",

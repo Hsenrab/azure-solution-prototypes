@@ -127,7 +127,7 @@ Notebook 08 also has **Select Upstream API**: `USE_RESPONSES_UPSTREAM = False`
 (default) selects the existing Chat Completions connection; `True` selects the
 original Responses connection. It prints the selected model and expected upstream
 URL, and passes the reference into the new hosted version's
-`AZURE_AI_MODEL_DEPLOYMENT_NAME` environment variable. Hosted serving and
+`FOUNDRY_MODEL_DEPLOYMENT_NAME` environment variable. Hosted serving and
 container-to-Foundry calls remain Responses-based; only the connection's upstream
 route differs. Changing the flag requires a new hosted-agent version: clean up
 the previous test following its existing cleanup instructions, rerun setup and
@@ -304,7 +304,7 @@ in their chosen Tools/Direct API notebook. Real `.env` files remain ignored.
 After deployment, check the consumer SKUs, public network settings, and Foundry
 child project. In the backend group, verify the second account is in Sweden
 Central and its GPT-5.4 deployment has the selected version, GlobalStandard SKU,
-and capacity 100. The `AZURE_BACKEND_*` settings identify the provider; the original
+and capacity 100. The `FOUNDRY_BACKEND_*` settings identify the provider; the original
 Foundry/project settings still identify the consumer. These resources alone do
 not route requests through APIM until Configure completes.
 Only write environment settings after both deployments succeed.
@@ -412,7 +412,7 @@ No new Azure resources need cleanup.
 The five dual-auth examples prefer `FOUNDRY_API_KEY` when configured, otherwise
 DefaultAzureCredential, announcing the method without exposing credentials or
 retrying another method. A configured key must be a native key for the same
-consuming account identified by `AZURE_AI_ENDPOINT` and `FOUNDRY_BASE_URL`, not
+consuming account identified by `FOUNDRY_ENDPOINT` and `FOUNDRY_BASE_URL`, not
 an APIM key or a key for another account. Entra needs the applicable Cognitive
 Services data-plane permissions on the account (for example **Cognitive Services
 User**, and **Cognitive Services Speech User** for Speech); project access alone
@@ -456,7 +456,7 @@ settings support endpoints requiring headers such as `api-key` or
 Each request announces the selected method without printing credentials and
 does not retry another method on failure.
 
-The Azure AI Projects SDK example additionally needs `AZURE_AI_PROJECT_ENDPOINT`
+The Azure AI Projects SDK example additionally needs `FOUNDRY_PROJECT_ENDPOINT`
 without `/openai/v1/` and Entra project access, even when inference uses a key.
 All selected endpoints must support the notebook's protocol and authorize the
 supplied identity/key and model. Configure writes `FOUNDRY_MODEL_NAME` for the
@@ -541,11 +541,11 @@ from dotenv import dotenv_values
 
 settings = dotenv_values("../env/.env")
 os.environ["AZURE_RESOURCE_GROUP"] = settings["AZURE_RESOURCE_GROUP"]
-os.environ["AZURE_AI_ENDPOINT"] = settings["AZURE_AI_ENDPOINT"]
+os.environ["FOUNDRY_ENDPOINT"] = settings["FOUNDRY_ENDPOINT"]
 ```
 
 Its **Step 1** loads the generated
-environment; ensure the loaded resource group and `AZURE_AI_ENDPOINT` belong to
+environment; ensure the loaded resource group and `FOUNDRY_ENDPOINT` belong to
 this demo, not inherited values from another demo. Run its review, deletion,
 Foundry purge, and resource-group removal steps.
 The consumer group contains Application Insights and Log Analytics
@@ -589,7 +589,7 @@ notebook's kernel before running **Step 1** (do not save them in the notebook):
 ```python
 import os
 os.environ["AZURE_RESOURCE_GROUP"] = "<deployment-resource-group>"
-os.environ["AZURE_AI_ENDPOINT"] = "https://<actual-foundry-account-name>.services.ai.azure.com/"
+os.environ["FOUNDRY_ENDPOINT"] = "https://<actual-foundry-account-name>.services.ai.azure.com/"
 ```
 
 Then use the normal cleanup flow and the targeted APIM purge command. If no
