@@ -27,7 +27,7 @@ from rejected configurations. Registration or deployment alone is not success.
 | Backend `gpt-5.4` deployment | GlobalStandard | 100 units (100,000 TPM) |
 | Consumer and backend `text-embedding-3-small` | GlobalStandard | Matching catalog version and default capacity; 1,536 dimensions |
 | Experiment Blob Storage | Standard_LRS | Key-disabled StorageV2, ten synthetic Markdown source blobs |
-| Experiment-only APIM gateways | Premium classic and Premium v2 | Separate services, one unit each; deployed only in notebook 10 |
+| Experiment-only APIM gateways | Premium classic and Premium v2 | Separate services, one unit each; deployed only in notebook 11 |
 | Application Insights + Log Analytics | Workspace-based / PerGB2018 | One demo-owned telemetry destination, 30-day workspace retention |
 
 Consumer region: **UK South**. Backend region: **Sweden Central**,
@@ -53,7 +53,7 @@ the backend project does not change the gateway route or host another model.
 
 **Out of scope**: RAG answer generation, knowledge bases, Foundry IQ connections,
 Foundry IQ agent tools, evaluations, streaming tests, failover, and load testing.
-Notebook 10 adds Blob ingestion and vector retrieval, not an answering LLM.
+Notebook 11 adds Blob ingestion and vector retrieval, not an answering LLM.
 
 **Costs**: APIM Standard and Search S1 have ongoing capacity charges even when
 idle. Foundry uses S0; the backend deploys a pay-per-token model, but the
@@ -112,8 +112,8 @@ deploying. This is a prototype, not a production availability configuration.
 | [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) | Create a no-tool prompt agent on the connected model with pirate-style instructions |
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
-| [10_search_integrated_vectorization.ipynb](./notebooks/10_search_integrated_vectorization.ipynb) | Run the same Search pipeline through the existing shared Standard APIM, without deleting the gateway |
-| [11_foundry_evaluation.ipynb](./notebooks/11_foundry_evaluation.ipynb) | Preview: test a built-in coherence evaluator with the Chat Completions connected model as judge |
+| [10_foundry_evaluation.ipynb](./notebooks/10_foundry_evaluation.ipynb) | Preview: test a built-in coherence evaluator with the Chat Completions connected model as judge |
+| [11_search_integrated_vectorization.ipynb](./notebooks/11_search_integrated_vectorization.ipynb) | Run the same Search pipeline through the existing shared Standard APIM, without deleting the gateway |
 | [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
 | [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
 | [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
@@ -137,7 +137,7 @@ telemetry results above are not evidence for this new mode.
 
 Notebook 09 remains reserved for the deferred hosted MAF workflow.
 
-Notebook 11 submits one inline question and answer to Foundry's built-in coherence
+Notebook 10 submits one inline question and answer to Foundry's built-in coherence
 evaluator, using the existing Chat Completions connected model as its judge. It
 requires the configured project, [evaluation permissions](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-permissions),
 and the updated setup dependencies. The preview feature may not be available in
@@ -180,10 +180,10 @@ configuration notebook also restores the Bicep-defined Responses operation.
 
 ## Search vectorization experiments
 
-Notebook [10](./notebooks/10_search_integrated_vectorization.ipynb) mirrors the
+Notebook [11](./notebooks/11_search_integrated_vectorization.ipynb) mirrors the
 experiments using the Standard APIM already configured by
 [02_configure.ipynb](./notebooks/02_configure.ipynb). Run the shared foundation
-steps below first. Notebook 10 adds a native embeddings API through
+steps below first. Notebook 11 adds a native embeddings API through
 [search-existing-gateway.bicep](./infra/search-existing-gateway.bicep), then runs
 the same configure, index, query and gateway-evidence steps. It uses Search's
 managed identity as caller and APIM's identity for backend embeddings, not a

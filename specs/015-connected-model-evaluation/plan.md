@@ -15,7 +15,7 @@ Use Foundry's documented cloud Evals API, one inline question/answer and `builti
 | `demos/byom01-capability-testing/infra/main.bicep` | Existing Foundry project | Reuse unchanged | No new infrastructure or authentication mode. |
 | `demos/evalgw02-aoai-apim-eval/notebooks/04_evaluate.ipynb` | Local evaluator with direct APIM key | Do not reuse | It does not test a Foundry connected-model judge and uses a different authentication route. |
 | `demos/byom01-capability-testing/requirements.txt`, `README.md`, `metadata.json` | Existing SDK and journey | Adapt | Require the documented SDK minimum and describe the new experiment. |
-| `demos/byom01-capability-testing/notebooks/11_foundry_evaluation.ipynb` | No existing notebook | New | One preview cloud-evaluation experiment. Notebook 09 remains reserved. |
+| `demos/byom01-capability-testing/notebooks/10_foundry_evaluation.ipynb` | No existing notebook | New | One preview cloud-evaluation experiment. Notebook 09 remains reserved. |
 
 ## Technical decisions and constraints
 
@@ -31,7 +31,7 @@ Use Foundry's documented cloud Evals API, one inline question/answer and `builti
 
 | Path | Necessary change | Observable hypothesis check / existing gate |
 |---|---|---|
-| `demos/byom01-capability-testing/notebooks/11_foundry_evaluation.ipynb` | Configure coherence judge, run one inline row, inspect results and clean up | Successful run and a coherence score; gateway evidence is a separate confirmation. |
+| `demos/byom01-capability-testing/notebooks/10_foundry_evaluation.ipynb` | Configure coherence judge, run one inline row, inspect results and clean up | Successful run and a coherence score; gateway evidence is a separate confirmation. |
 | `demos/byom01-capability-testing/requirements.txt`, `README.md`, `metadata.json` | Document and enable the supported SDK flow | Inspect changes and notebook diagnostics; run the existing notebook hygiene check. |
 | `specs/015-connected-model-evaluation/` | Record approved scope and validation | Mark offline checks separately from live acceptance. |
 
@@ -45,7 +45,7 @@ None.
 
 | Source path | Decision | Rationale |
 |---|---|---|
-| `demos/byom01-capability-testing/notebooks/11_foundry_evaluation.ipynb` | Adapt | Keep the one-off flow and outputs; add separate trace rule, results and cleanup. |
+| `demos/byom01-capability-testing/notebooks/10_foundry_evaluation.ipynb` | Adapt | Keep the one-off flow and outputs; add separate trace rule, results and cleanup. |
 | `demos/byom01-capability-testing/notebooks/07_toolbox_agent.ipynb` | Reuse unchanged | Use the existing pirate toolbox agent and its traces; its cleanup can remove the agent. |
 | `demos/byom01-capability-testing/infra/gateway.bicep` | Adapt only if needed | Existing managed-identity tracing connection; add documented evaluation roles in Bicep only if missing. |
 | `demos/byom01-capability-testing/requirements.txt`, `README.md`, `metadata.json` | Adapt | SDK 2.11 minimum, schedule, permissions, preview status and ongoing cost. |

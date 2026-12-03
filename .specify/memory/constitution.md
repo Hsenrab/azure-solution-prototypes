@@ -1,18 +1,3 @@
-<!--
-Sync Impact Report (remove before committing the constitution)
-Version change: unratified template -> 1.0.0 (initial adoption).
-Modified principles: replaced the five template slots with:
-  I. Existing Copilot Guidance Remains Active
-  II. Lightweight, Hypothesis-Driven Demos
-  III. Infrastructure-First, Root-Cause Fixes
-  IV. Consistent Notebook Journeys
-  V. Evidence-Based Validation and Existing Quality Gates
-Added sections: Authoritative Guidance; Spec Kit Workflow and Compliance Gates.
-Removed sections: none; template placeholders and examples replaced.
-Follow-up TODOs: none.
-Dependent templates and commands: unchanged; consume this constitution at runtime.
--->
-
 # Azure Solution Prototypes Constitution
 
 ## Core Principles
@@ -85,10 +70,14 @@ The existing
 [Notebook Metadata Check](../../.github/workflows/notebook-metadata-check.yml)
 GitHub Actions workflow and
 [pre-commit configuration](../../.pre-commit-config.yaml) MUST remain active when
-using Spec Kit. For applicable changes, agents MUST use the configured notebook
-cleanup checks, including `nbstripout` and removal of kernel display-name metadata.
-Spec Kit MUST NOT bypass or weaken these checks. CI validates notebook hygiene;
-it does not replace scenario or hypothesis validation.
+using Spec Kit. Notebook cleanup, including `nbstripout` and removal of kernel
+display-name metadata, MUST be enforced when committing notebook changes, normally
+by the installed pre-commit hook. If the hook is not installed, agents MUST run the
+configured checks before committing. Agents MUST NOT run output-stripping checks
+as routine development or scenario validation; working outputs MUST be preserved
+until commit preparation unless the user explicitly requests cleanup.
+Spec Kit MUST NOT bypass or weaken the commit-time or CI gates. CI validates
+notebook hygiene; it does not replace scenario or hypothesis validation.
 
 ## Authoritative Guidance
 
@@ -125,8 +114,10 @@ MUST NOT be assumed solely because they are referenced here.
 3. **Tasks**: include the implementation, directly related documentation/metadata,
    and validation work required by those decisions; keep the scope hypothesis-driven.
 4. **Implement**: load applicable skills, follow their procedures, preserve existing
-   workflows, and execute relevant checks. The metadata workflow currently runs
-   `pre-commit run --all-files --show-diff-on-failure`; retain its configured triggers.
+   workflows, and execute relevant scenario checks. Notebook cleanup is a commit-time
+   gate, not a required implementation-validation step. The metadata workflow
+   currently runs `pre-commit run --all-files --show-diff-on-failure`; retain its
+   configured triggers.
 5. **Review, analyze, and converge**: assess compliance with both the feature artifacts
    and the repository guidance. Report validation evidence, root-cause fix location,
    why that scope was chosen, and any temporary workaround with its removal plan.
@@ -154,4 +145,4 @@ principles and linked procedures. Exceptions MUST be documented with rationale a
 approved by the user; an exception MUST NOT silently redefine repository-wide policy.
 The temporary Sync Impact Report above MUST be removed before committing this file.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-23 | **Last Amended**: 2026-10-23
+**Version**: 1.0.1 | **Ratified**: 2026-10-23 | **Last Amended**: 2026-12-03

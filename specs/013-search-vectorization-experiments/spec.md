@@ -20,7 +20,7 @@ Keep existing Search object names; no old-format compatibility is required.
 ## Problem and hypothesis
 
 **Approved existing-gateway follow-up (2026-11-30):** Add
-`10_search_integrated_vectorization.ipynb` using the existing shared Standard APIM.
+`11_search_integrated_vectorization.ipynb` using the existing shared Standard APIM.
 Test whether the same native embedding skill and vectorizer work through that
 gateway without a Foundry connected embedding model. Mirror the experiments'
 29-cell section order, corpus, model, configure/index/query and gateway evidence
