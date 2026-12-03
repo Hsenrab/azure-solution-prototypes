@@ -107,6 +107,7 @@ deploying. This is a prototype, not a production availability configuration.
 | [02_configure.ipynb](./notebooks/02_configure.ipynb) | Configure the managed-identity route, scoped RBAC, connected model, and telemetry; generate gateway settings |
 | [03_test.ipynb](./notebooks/03_test.ipynb) | Invoke the connected model through Foundry, save correlated gateway evidence, and clean up the test version/conversation |
 | [04_foundry_tools.ipynb](./notebooks/04_foundry_tools.ipynb) | Six non-LLM service SDK examples using the existing Foundry account; Document Intelligence is key-only |
+| [demo-foundry-tools.ipynb](./notebooks/demo-foundry-tools.ipynb) | Read a public report, mask/translate an enquiry, enrich both, then use an existing Foundry LLM to answer the parent's language-support question |
 | [05_direct_api.ipynb](./notebooks/05_direct_api.ipynb) | Pure Responses calls through APIM/Foundry via OpenAI SDK or HTTPS, plus an Azure AI Projects SDK example |
 | [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) | Direct APIM Chat Completions via SDK/HTTPS; Foundry Markdown placeholders retain notebook 05's layout |
 | [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) | Create a no-tool prompt agent on the connected model with pirate-style instructions |
@@ -120,6 +121,19 @@ deploying. This is a prototype, not a production availability configuration.
 | [X_remove_responses.ipynb](./notebooks/X_remove_responses.ipynb) | Temporarily remove or restore only the existing APIM Responses operation |
 | [X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) | Separately review and explicitly delete the backend resource group, then purge and verify its exact Foundry account |
 | [X_destroy.ipynb](./notebooks/X_destroy.ipynb) | Standard resource deletion and Cognitive Services purge |
+
+The [Foundry Tools walkthrough](./notebooks/demo-foundry-tools.ipynb) keeps steps
+1–4 non-LLM. **Step 5 — ANSWER** uses the existing APIM Chat Completions route:
+`APIM_BASE_URL`, `APIM_MODEL_NAME` and `APIM_TOKEN_SCOPE` from notebook 05b, with a
+configured `APIM_API_KEY` taking precedence and optional
+`APIM_API_KEY_HEADER`. It calls the Foundry model through APIM, not the Foundry
+project endpoint. No new resources or dependencies are needed. It sends
+the extracted public report and masked English enquiry, asks what language
+support a child at the described stage generally needs, and requests a brief
+answer with one supporting quote. The answer is general information, not an
+individual assessment or admissions/dyslexia advice. Model usage is charged.
+After changing the letter or prompt, run with `USE_CACHED = False` to refresh
+the results before replaying them.
 
 Notebook 08 exports container/tool traces with Entra authentication; local authentication stays disabled. After the version becomes active, **Grant Telemetry Access** deploys [hosted-agent-telemetry.bicep](./infra/hosted-agent-telemetry.bicep) to assign Monitoring Metrics Publisher to the agent identity on the connected Application Insights resource. The deployer needs ARM deployment and role-assignment permissions in addition to Foundry Project Manager. Allow 2-5 minutes for RBAC propagation before invoking the agent. **Check Telemetry Access** then polls for that response's tool-call span for five minutes without another model call; the signed-in user needs log-query access. A timeout leaves ingestion unverified, rather than proving RBAC failed. **Verified 2026-11-25:** the current response's `execute_tool tide_times` span was found in Application Insights, confirming Entra-authenticated container telemetry works. The final cleanup removes the version and its telemetry role assignment.
 
