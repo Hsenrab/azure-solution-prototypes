@@ -1,6 +1,7 @@
 param foundryAccountName string
 param projectName string
 param apimName string
+param searchName string
 param backendResourceGroup string
 param backendAccountName string
 param backendOpenAIEndpoint string
@@ -21,8 +22,8 @@ var backendBaseUrl = uri(backendOpenAIEndpoint, 'openai/v1')
 var backendResourceId = resourceId(backendResourceGroup, 'Microsoft.CognitiveServices/accounts', backendAccountName)
 var metricsPublisherRoleId = '3913510d-42f4-4e42-8a64-420c390055eb'
 var allowedCallerIds = empty(allowedUserObjectId)
-  ? [project.identity.principalId]
-  : [project.identity.principalId, allowedUserObjectId]
+  ? [project.identity.principalId, search.identity.principalId]
+  : [project.identity.principalId, search.identity.principalId, allowedUserObjectId]
 var allowedCallerValues = join(map(allowedCallerIds, callerId => '<value>${callerId}</value>'), '')
 var policyXml = replace(
   replace(
@@ -31,7 +32,9 @@ var policyXml = replace(
         replace(
           replace(
             replace(
-              replace(loadTextContent('gateway-policy.xml'), '__TENANT_ID__', subscription().tenantId),
+              replace(
+                replace(loadTextContent('gateway-policy.xml'), '__SEARCH_CALLER_ID__', search.identity.principalId),
+                '__TENANT_ID__', subscription().tenantId),
               '__ALLOWED_CALLER_VALUES__', allowedCallerValues),
             '__TOKEN_AUDIENCE__', tokenAudience),
           '__DEPLOYMENT_NAME__', backendDeploymentName),
@@ -51,6 +54,10 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2026-09-01' exis
 
 resource apim 'Microsoft.ApiManagement/service@2024-05-01' existing = {
   name: apimName
+}
+
+resource search 'Microsoft.Search/searchServices@2026-11-01' existing = {
+  name: searchName
 }
 
 module backendAccess 'backend-access.bicep' = {

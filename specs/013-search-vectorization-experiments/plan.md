@@ -37,11 +37,11 @@ Preserve ownership validation and do not purge records as part of deployment.
 
 ## Summary
 
-### Approved notebook 11 delta (2026-11-30)
+### Approved existing-gateway delta (2026-11-30; runtime now notebook 12)
 
 | Source | Decision | Necessary delta |
 |---|---|---|
-| `demos/byom01-capability-testing/notebooks/experiment_search_premium_v2.ipynb` | Adapt | Mirror its 29 cells and shared upload/index/query/evidence code in notebook 11, using existing APIM settings, separate Search names/results and retained-gateway cleanup placeholders. |
+| `demos/byom01-capability-testing/notebooks/experiment_search_premium_v2.ipynb` | Adapt | Reuse its shared upload/configure/index/query/evidence flow for baseline notebook 12; only gateway deployment is extracted to notebook 11. Preserve existing APIM settings, separate Search names/results and retained shared gateway. |
 | `demos/byom01-capability-testing/infra/search-embedding-api.bicep`, `infra/backend-access.bicep` | Reuse unchanged | Native embedding operation, Search caller identity, keyless backend access and Azure Monitor diagnostics. |
 | `demos/byom01-capability-testing/infra/search-existing-gateway.bicep` | New | Compose those modules against existing APIM/Search resources; never redeclare the service, SKU, identity or Responses API. |
 | `demos/byom01-capability-testing/app/search_experiments.py` | Reuse unchanged | Identifier `existing-apim` naturally generates a distinct index/skillset/indexer name. |

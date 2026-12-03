@@ -20,7 +20,7 @@ Keep existing Search object names; no old-format compatibility is required.
 ## Problem and hypothesis
 
 **Approved existing-gateway follow-up (2026-11-30):** Add
-`11_search_integrated_vectorization.ipynb` using the existing shared Standard APIM.
+`12_search_integrated_vectorization.ipynb` using the existing shared Standard APIM.
 Test whether the same native embedding skill and vectorizer work through that
 gateway without a Foundry connected embedding model. Mirror the experiments'
 29-cell section order, corpus, model, configure/index/query and gateway evidence
@@ -31,6 +31,12 @@ Keep matching cleanup sections as explanatory placeholders: never delete or
 purge the shared gateway or its backend role assignment. Standard compatibility
 remains unverified until indexing, relevance and routing evidence succeed.
 Validate offline only; this approval does not authorize live Azure operations.
+
+**Approved configuration extraction (2026-12-03):** The baseline run notebook is
+now numbered 12. Shared gateway access and billing permissions move to
+`11_configure_search.ipynb`; baseline/enriched Search configuration remains in
+notebooks 12/13 respectively. Baseline
+Search object names, corpus, query set and runtime evidence paths remain unchanged.
 
 **Approved follow-up (2026-11-26):** Add a separate, user-operated backend cleanup
 notebook. It reviews the explicitly selected subscription, backend resource

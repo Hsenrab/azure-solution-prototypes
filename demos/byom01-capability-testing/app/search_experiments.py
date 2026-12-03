@@ -152,6 +152,8 @@ def skillset_definition(config: Configuration) -> SearchIndexerSkillset:
 def configure(
     endpoint: str, credential: TokenCredential, config: Configuration,
     storage_resource_id: str, container: str, result: dict[str, Any],
+    *, index: SearchIndex | None = None, skillset: SearchIndexerSkillset | None = None,
+    api_version: str = API_VERSION,
 ) -> None:
     result["configure"] = {"status": "running", "started": utc_now()}
     # Clear downstream evidence when reconfiguring; an old run cannot verify a new route.
@@ -159,15 +161,15 @@ def configure(
     result["query"] = {"status": "not-run"}
     result["routing"] = {"status": "not-applicable" if config.identifier == "search-without-apim" else "pending"}
     try:
-        with SearchIndexerClient(endpoint, credential, api_version=API_VERSION) as indexers:
+        with SearchIndexerClient(endpoint, credential, api_version=api_version) as indexers:
             indexers.create_or_update_data_source_connection(SearchIndexerDataSourceConnection(
                 name="byom01-education-support", type="azureblob",
                 connection_string=f"ResourceId={storage_resource_id};",
                 container=SearchIndexerDataContainer(name=container),
             ))
-            with SearchIndexClient(endpoint, credential, api_version=API_VERSION) as indexes:
-                indexes.create_or_update_index(index_definition(config))
-            indexers.create_or_update_skillset(skillset_definition(config))
+            with SearchIndexClient(endpoint, credential, api_version=api_version) as indexes:
+                indexes.create_or_update_index(index if index is not None else index_definition(config))
+            indexers.create_or_update_skillset(skillset if skillset is not None else skillset_definition(config))
             indexers.create_or_update_indexer(SearchIndexer(
                 name=config.prefix, data_source_name="byom01-education-support",
                 target_index_name=config.prefix, skillset_name=config.prefix,

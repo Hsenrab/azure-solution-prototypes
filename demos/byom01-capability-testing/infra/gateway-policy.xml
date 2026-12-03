@@ -15,6 +15,23 @@
         </return-response>
       </when>
     </choose>
+    <choose>
+      <when condition='@(context.Operation.Id == "chat-completions" &amp;&amp; ((Jwt)context.Variables["validated-caller"]).Claims.GetValueOrDefault("oid", "") == "__SEARCH_CALLER_ID__")'>
+        <set-body>@{
+            var body = context.Request.Body.As&lt;JObject&gt;(preserveContent: true);
+            body["max_completion_tokens"] = body["max_tokens"] ?? new JValue(1024);
+            body.Remove("max_tokens");
+            body.Remove("temperature");
+            body.Remove("frequency_penalty");
+            body.Remove("presence_penalty");
+            body.Remove("top_p");
+            body.Remove("seed");
+            body.Remove("stop");
+            body["reasoning_effort"] = "none";
+            return body.ToString(Newtonsoft.Json.Formatting.None);
+        }</set-body>
+      </when>
+    </choose>
     <set-variable name="test-id" value='@{
       var body = context.Request.Body.As&lt;string&gt;(preserveContent: true);
       var match = Regex.Match(body, @"byom01-test:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", RegexOptions.IgnoreCase);

@@ -27,7 +27,7 @@ from rejected configurations. Registration or deployment alone is not success.
 | Backend `gpt-5.4` deployment | GlobalStandard | 100 units (100,000 TPM) |
 | Consumer and backend `text-embedding-3-small` | GlobalStandard | Matching catalog version and default capacity; 1,536 dimensions |
 | Experiment Blob Storage | Standard_LRS | Key-disabled StorageV2, ten synthetic Markdown source blobs |
-| Experiment-only APIM gateways | Premium classic and Premium v2 | Separate services, one unit each; deployed only in notebook 11 |
+| Experiment-only APIM gateways | Premium classic and Premium v2 | Separate services, one unit each; deployed only in their experiment notebooks |
 | Application Insights + Log Analytics | Workspace-based / PerGB2018 | One demo-owned telemetry destination, 30-day workspace retention |
 
 Consumer region: **UK South**. Backend region: **Sweden Central**,
@@ -53,7 +53,7 @@ the backend project does not change the gateway route or host another model.
 
 **Out of scope**: RAG answer generation, knowledge bases, Foundry IQ connections,
 Foundry IQ agent tools, evaluations, streaming tests, failover, and load testing.
-Notebook 11 adds Blob ingestion and vector retrieval, not an answering LLM.
+Notebook 12 adds Blob ingestion and vector retrieval, not an answering LLM.
 
 **Costs**: APIM Standard and Search S1 have ongoing capacity charges even when
 idle. Foundry uses S0; the backend deploys a pay-per-token model, but the
@@ -114,7 +114,9 @@ deploying. This is a prototype, not a production availability configuration.
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
 | [10_foundry_evaluation.ipynb](./notebooks/10_foundry_evaluation.ipynb) | Preview: test a built-in coherence evaluator with the Chat Completions connected model as judge |
-| [11_search_integrated_vectorization.ipynb](./notebooks/11_search_integrated_vectorization.ipynb) | Run the same Search pipeline through the existing shared Standard APIM, without deleting the gateway |
+| [11_configure_search.ipynb](./notebooks/11_configure_search.ipynb) | Configure Search's gateway access and related billing permissions only; save non-secret gateway settings |
+| [12_search_integrated_vectorization.ipynb](./notebooks/12_search_integrated_vectorization.ipynb) | Configure, index and query the baseline pipeline through the configured shared APIM |
+| [13_search_enrichment.ipynb](./notebooks/13_search_enrichment.ipynb) | Configure, index and query with native NER and indexing-time LLM summaries through existing APIM Chat Completions |
 | [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
 | [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
 | [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
@@ -194,19 +196,42 @@ configuration notebook also restores the Bicep-defined Responses operation.
 
 ## Search vectorization experiments
 
-Notebook [11](./notebooks/11_search_integrated_vectorization.ipynb) mirrors the
-experiments using the Standard APIM already configured by
-[02_configure.ipynb](./notebooks/02_configure.ipynb). Run the shared foundation
-steps below first. Notebook 11 adds a native embeddings API through
-[search-existing-gateway.bicep](./infra/search-existing-gateway.bicep), then runs
-the same configure, index, query and gateway-evidence steps. It uses Search's
-managed identity as caller and APIM's identity for backend embeddings, not a
-connected embedding model. The Responses API and GPT-5.4 connection are unchanged.
-Its Search objects use `byom01-embedding-existing-apim` and fresh results save to
-`outputs/search-experiment-existing-apim.json`. It retains the shared gateway,
-embedding API, backend access, diagnostics and Search objects; its final gateway
-cleanup sections are intentionally non-destructive. Standard compatibility is
-unverified until measured; successful Premium runs do not establish it.
+Run [11_configure_search.ipynb](./notebooks/11_configure_search.ipynb) once after
+the shared foundation and [02_configure.ipynb](./notebooks/02_configure.ipynb).
+It configures Search's access to the existing gateway and keyless NER billing
+permissions only. It does not create Search indexes, skillsets or indexers, upload
+documents, or call a model. It writes non-secret Search gateway settings to
+`env/.env` after successful deployment. Notebook 02 writes the workspace settings.
+Notebooks 11-13 read `.env` with process environment variables taking precedence;
+neither `gateway.json` nor a Search configuration JSON file is required.
+
+**Existing resources:** reuse them; no new Search or APIM service is needed.
+Skip gateway setup when equivalent routes/permissions and matching environment
+settings already exist. Supply the variables directly for existing resources;
+see [the environment contract](./env/.env.example). Existing services alone do not guarantee that Search can
+call the gateway or use keyless NER billing. Shared chat authorization/policy stays
+in notebook 02. Rerun gateway setup only when that configuration needs updating.
+
+[Notebook 12](./notebooks/12_search_integrated_vectorization.ipynb) consumes those
+environment settings, uploads the ten sources, configures its own Search pipeline, indexes,
+queries and collects gateway evidence. It uses Search's managed identity as caller and APIM's identity
+for backend embeddings, not a connected embedding model. Its Search objects remain
+`byom01-embedding-existing-apim`; fresh runtime results save to
+`outputs/search-experiment-existing-apim.json`. No gateway deployment is repeated
+in the run notebook. Shared resources/configuration
+remain retained. Compatibility must be measured for the deployed gateway tier;
+successful Premium runs do not establish compatibility for other tiers.
+
+The shared environment values include `APIM_ENDPOINT` (gateway root),
+`AZURE_APIM_RESOURCE_ID` and `LOG_ANALYTICS_WORKSPACE_ID` (workspace customer GUID).
+Notebook 12 additionally requires `SEARCH_EMBEDDING_API_ID` and
+`SEARCH_EMBEDDING_OPERATION_ID`. Notebook 13 also requires
+`SEARCH_SUMMARY_API_ID`, `SEARCH_SUMMARY_OPERATION_ID`, `SEARCH_SUMMARY_URI` and
+`SEARCH_BILLING_ENDPOINT`; the summary model uses the existing
+`FOUNDRY_BACKEND_DEPLOYMENT_NAME`. Notebook 11 needs
+`LOG_ANALYTICS_WORKSPACE_RESOURCE_ID` to configure diagnostics. Other Storage,
+Search and embedding settings remain unchanged. JSON files under `outputs/` are
+experiment evidence only.
 
 **Not live-verified.** Run the shared deployment's **Select Matching Embeddings and
 Check Quota** and **Deploy Search Foundation**, then **Write env/.env**.
@@ -216,8 +241,68 @@ in the existing UK South/Sweden Central accounts and authenticated Blob Storage;
 No Premium service is provisioned in the shared deployment notebook.
 Rerun setup's dependency-installation step after updating the repository.
 
-Open the relevant experiment notebook from the table above. Each notebook has
-matching sections for Search configuration, indexing and querying.
+### Indexing-time entities and summaries
+
+[Notebook 13](./notebooks/13_search_enrichment.ipynb) follows notebook 12's journey,
+using the same ten sources, chunks, original-text embeddings and three queries.
+It adds native NER for people, organizations and locations, plus a short English
+summary per chunk using the native GenAI Prompt skill. The index stores these
+alongside the original passages; summaries do not replace the embedded text.
+The predominantly English corpus uses English NER defaults.
+
+**Rerun [02_configure.ipynb](./notebooks/02_configure.ipynb) after updating.**
+[gateway.bicep](./infra/gateway.bicep) adds Search's managed identity to the existing
+API-wide caller allowlist alongside the project and optional user. Search uses
+only the existing **Chat Completions** operation for summaries; the allowlist also
+permits Responses. No new chat route, model deployment or API key is needed.
+The existing gateway policy translates native skill generation parameters for the
+GPT-5.4 backend only on Search's Chat Completions calls; other callers are unchanged.
+
+[search-enrichment.bicep](./infra/search-enrichment.bicep), deployed from notebook 11,
+reuses the existing embeddings module, enables no-payload gateway diagnostics on
+the existing chat API, and grants Search **Cognitive Services User** on the
+consuming Foundry account for keyless NER billing. NER is Search-managed Foundry
+Tools processing, not an APIM request. Deploying requires role-assignment rights
+on that Foundry account in addition to the baseline prerequisites.
+Its billing endpoint uses the account's configured custom subdomain, which need
+not match the Azure resource name.
+
+Search objects use `byom01-embedding-existing-apim-enrichment`; evidence saves to
+`outputs/search-experiment-existing-apim-enrichment.json`. Baseline Search objects
+and results remain separate. Both run notebooks read gateway environment settings
+and configure their own Search objects from fresh kernels. Skill definitions live
+in the enriched notebook, not notebook 11. Inspect the stored entities/summaries,
+check summary fidelity against the original text, and confirm the three expected
+sources appear in the top three. Gateway evidence separates indexing-time
+Chat Completions from embedding calls.
+
+**Live-unverified.** NER, model inference, reindexing and telemetry can incur charges.
+The native summary skill has a fixed 30-second timeout; successful offline checks
+do not establish model latency, grounding, or compatibility with a given APIM tier.
+Shared resources, added permissions/diagnostics and Search objects remain retained.
+Use stable Search API `2026-10-01` for this new skillset; earlier experiments retain
+their existing API and behavior.
+
+#### NER billing role-assignment migration
+
+The NER billing assignment name now includes Search's current managed-identity
+principal ID so recreating Search does not try to update an immutable principal
+on the old assignment. Fresh deployments require no migration.
+
+If the earlier template already created this grant, a new assignment name for
+the same role/principal/scope can cause `RoleAssignmentExists`. Before redeploying
+notebook 11, locate the **previous** deployment's `nerBillingRoleAssignmentId`
+output. Verify that exact assignment grants **Cognitive Services User** on the
+intended consuming Foundry account to the intended Search identity (or its deleted
+predecessor). Remove only that previous demo-owned assignment, then deploy
+notebook 11 to recreate the grant with the new name. NER billing access can be
+interrupted during this replacement; do not remove unrelated grants. The
+notebooks do not perform this migration automatically.
+
+Open the relevant experiment notebook from the table above. The standalone
+`experiment_search_*` notebooks retain their route-specific configuration;
+the shared-gateway notebooks use notebook 11's gateway settings and configure
+their own pipelines.
 For the no-APIM comparison, all ten
 [synthetic education-support files](./data/education-support/) must contribute
 chunks, vectors must be nonempty, and all three fixed text queries must retrieve
@@ -483,7 +568,7 @@ Before running Configure, set `APIM_ALLOWED_USER_OBJECT_ID` to your user object 
 in the deployment tenant. Obtain it with
 `az ad signed-in-user show --query id -o tsv`, confirming the tenant first.
 Configure applies the user allowlist while retaining the project identity's access.
-An empty value permits project-only calls, not direct user calls.
+An empty value permits project and Search managed-identity calls, not direct user calls.
 DefaultAzureCredential must select the authorized identity; environment or
 service-principal credentials may select a different caller.
 
