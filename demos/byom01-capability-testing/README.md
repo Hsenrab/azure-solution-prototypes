@@ -409,14 +409,12 @@ Services data-plane permissions on the account (for example **Cognitive Services
 User**, and **Cognitive Services Speech User** for Speech); project access alone
 does not grant these. The notebook does not grant roles.
 
-**Document Intelligence is key-only on this multi-service route.** It retrieves
-the account key with the management SDK using Entra, requiring
-`Microsoft.CognitiveServices/accounts/listKeys/action`, then runs `prebuilt-read`
-with that key. It is blocked on the current tenant's key-disabled deployment.
-Run the other examples independently. Successful Document Intelligence analysis
-requires an already policy-compatible key-enabled account; the notebook does
-not enable keys, bypass policy, create a separate resource, or attempt an Entra
-analysis fallback. Keys are not printed, saved, or added to configuration.
+**Document Intelligence is key-only on this multi-service route.** Configure
+`FOUNDRY_API_KEY` with the account's native key to run `prebuilt-read`.
+**If key authentication is disabled on your account, you cannot run this example,
+even with a key configured.** This includes this demo's key-disabled deployment.
+Run the other examples independently.
+Keys are never printed or persisted by the example.
 
 See the [tools verification record](../../specs/008-byom-foundry-tools/tasks.md)
 for recorded checks and live acceptance status.

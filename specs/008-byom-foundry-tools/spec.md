@@ -10,6 +10,16 @@
 
 ## Problem and hypothesis
 
+### Approved correction (2026-12-03)
+
+For Document Intelligence, use the existing configured `FOUNDRY_API_KEY` directly
+instead of retrieving an account key through the management SDK. This supersedes
+the original key-retrieval requirements below. Hypothesis: users with a permitted
+native account key can run prebuilt Read without management-plane access.
+An absent key fails before analysis; disabled key authentication remains an
+explicit blocker even when a key is configured. No infrastructure changes,
+Entra analysis fallback, or live Azure operations are authorized.
+
 The BYOM demo demonstrates agents and model inference but does not show the standalone AI capabilities available alongside them in Foundry.
 
 **Hypothesis**: An engineer can use the existing Foundry account configuration and run short service SDK examples for the applicable Foundry Tools without configuring or invoking an LLM or adding infrastructure.

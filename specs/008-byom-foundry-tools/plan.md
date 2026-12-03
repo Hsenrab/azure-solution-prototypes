@@ -6,6 +6,18 @@
 
 ## Summary
 
+### Approved correction (2026-12-03)
+
+Supersede the key-retrieval decisions below with direct use of `FOUNDRY_API_KEY`.
+Adapt `notebooks/04_foundry_tools.ipynb`, `README.md`, and `env/.env.example`;
+reuse the account-key loader, same-account validation, SDK analysis call, and
+all infrastructure/configuration producers unchanged. Remove the now-unused
+subscription/group requirements from this notebook only. No new dependencies,
+resources, permissions, fallback paths, or changes to canonical notebooks.
+Validate the configured-key and absent-key paths offline with a stub client;
+run existing notebook hygiene and whitespace checks. Preserve historical
+verification records and distinguish offline checks from unrun Azure analysis.
+
 Add a small notebook demonstrating six non-LLM service families through dedicated service clients using the existing generated Foundry account settings. No infrastructure changes, new project connections, accounts, models, resource groups, or gateway route. Search is explicitly out of scope and remains unchanged.
 
 User decisions during planning: omit deprecated Vision Image Analysis; keep Document Intelligence on the multi-service resource with normal SDK key retrieval and explicitly document that this route has no Entra option. Do not enable keys to bypass the current tenant restrictions. That example remains blocked on a key-disabled deployment.
