@@ -13,6 +13,63 @@ reported as passed. No agent/backend substitution is used for the direct example
 
 ## Tasks
 
+### Remove redundant companion after user validation (2026-12-03)
+
+- [x] T032 Delete `demos/byom01-capability-testing/notebooks/05c_direct_api.ipynb`, remove active comparison references in 05b/README/environment example/metadata, and record the supplied successful 05b API-key HTTPS run. Verify 05b runtime/output preservation by hash, deletion, reference cleanup, JSON and scoped whitespace without live calls. Historical retention decisions below are superseded.
+
+T032 evidence: the file is absent and no active 05c references remain in 05b,
+README, the environment example or metadata. JSON and scoped whitespace checks
+passed. 05b's hash excluding only its introductory Markdown source is unchanged,
+preserving all working code, saved results and other metadata. No live calls.
+
+### Merge optional-version support into 05b (2026-12-03)
+
+- [x] T029 In `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb`, merge 05c's optional-version settings, SDK query and HTTPS params; update route instructions, restore fail-fast URL validation, remove invalid SDK `response.text`, clear outputs/counts and kernel display-name metadata. Preserve 19-cell layout/auth/results/placeholders and leave 05c byte-for-byte unchanged.
+- [x] T030 After T029, align `demos/byom01-capability-testing/README.md`, `env/.env.example` and `metadata.json` with the combined 05b and retained 05c comparison; do not edit the local `.env` or other runtime files.
+- [x] T031 After T029/T030, validate versioned/unversioned SDK/HTTPS requests and auth parity offline, URL validation and 404 propagation, clean 05b state, unchanged 05c hash, metadata and whitespace. Record evidence and the existing Application Control blocker; do not run live requests or bypass policy.
+
+Merge validation (2026-12-03): 05b retains all 19 IDs/cells, four compiled Python
+cells and Markdown-only Foundry positions. Outputs/counts and kernel display-name
+metadata are cleared. Eighteen actual-cell mocked successes verified exact
+SDK/HTTPS v1 and prefixed deployment URLs, absent/blank/nonempty versions, key/
+custom-header/Entra parity and result handling. Both original 404 exceptions
+propagated after one request, with HTTPS URL/error-body diagnostics preserved.
+Four invalid base URLs failed fast. Metadata JSON and scoped whitespace passed.
+05c's SHA256 matched the captured pre-merge value; no edits/deletion occurred.
+No live requests, token acquisition, local `.env` reads/edits, infrastructure or
+dependency changes. The upstream client-contract fix is version query propagation
+with a file-supplied route, not a catch wrapper or error-message-only change.
+No fallback/local workaround remains. The pre-commit launcher remains blocked by
+Application Control; JSON-level hygiene was checked, but the configured hook is
+not claimed as passed and still needs a policy-approved environment before commit.
+
+### 05c deployment-specific companion (2026-12-03)
+
+- [x] T026 Add `demos/byom01-capability-testing/notebooks/05c_direct_api.ipynb`, reusing 05b's OpenAI client/authentication and result checks with a complete `APIM_BASE_URL` and optional `APIM_API_VERSION` passed through SDK `default_query` and HTTPS `params`. Preserve 05b and all local settings; start with no saved outputs.
+- [x] T027 After T026, document the new environment settings and companion in `demos/byom01-capability-testing/env/.env.example`, `README.md` and `metadata.json`, retaining v1 instructions and historical evidence.
+- [ ] T028 After T026/T027, validate 05c's exact request URL/query and auth parity with offline mocked SDK/HTTPS requests; check syntax, success/404 behavior, metadata, whitespace and the existing targeted notebook hygiene hook. Record results here. No live calls, credentials or permanent harness.
+
+T028 evidence (2026-12-03): all four new Python cells compiled; demo metadata
+parsed and the companion initially had no saved outputs/execution counts.
+Eighteen mocked success cases exercised both actual request cells with v1 and
+prefixed deployment base URLs, missing/blank/nonempty versions, trailing-slash
+normalization, custom key headers, `api-key`, bearer keys and fake Entra tokens.
+Exact URLs/query, JSON bodies, authentication parity and poem/completion-ID
+handling passed. Both SDK and HTTPS propagated a mocked 404 after one request;
+HTTPS printed the actual URL and error body first. No credential-file reads,
+token acquisition, live requests or new persistent test harness.
+
+The configured targeted nbstripout hook was attempted but blocked by Windows
+Application Control (WinError 4551); it is not reported as passed and was not
+bypassed. A subsequent metadata check found a kernel display name in the active
+notebook, so notebook hygiene remains outstanding. Do not strip the user's
+active notebook outputs as an incidental cleanup. Rerun the configured gate
+in a policy-approved environment before committing. The scoped whitespace/status
+check subsequently completed successfully. Live compatibility remains
+unverified. T028 stays open for the outstanding notebook hygiene check.
+
+### Earlier revisions
+
 - [x] T023 In `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb`, replace Foundry setup/authentication and the three failed request cells with Markdown placeholders linking to APIM. Keep 19 cells, heading order, APIM code and saved successes; remove Foundry-only prerequisites and failed outputs.
 - [x] T024 After T023, update `demos/byom01-capability-testing/README.md`, `metadata.json`, the obsolete 05b comment in `env/.env.example` and existing feature spec/plan with the runnable APIM scope and historical direct-project 404 result; preserve settings/producers, infrastructure and agent examples.
 - [x] T025 After T023/T024, use built-in notebook/editor checks and source inspection to verify four Python cells, preserved layout/APIM behavior and no Foundry execution or failed outputs. No terminal scripts, live calls or incidental output stripping.
