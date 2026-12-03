@@ -387,12 +387,18 @@ configuration. Foundry Responses calls stay unchanged. When switching models,
 clean up the previous test and rerun from **Load Foundry Settings** through both
 agent creation sections before asking questions. Historical results below do
 not validate other models or connections.
-A separate cell selects which agent answers the sample
-questions, and a failure-rate cell runs each agent 20 times. Run results: the tool
+After defining **First Question** and running **Create Conversations**,
+separate **Ask the Tool Agent** and **Ask the Toolbox Agent** cells explicitly
+ask that one question, printing their target and using independent conversation
+histories. Either example can run first; there is no agent-selection flag.
+The later **Optional: More Questions** section holds the other nine questions in
+one list, with separate tool-agent and toolbox-agent loops. Skip it for the first
+test; each optional loop makes nine additional paid requests.
+The separate failure-rate comparison still runs each agent 20 times. Run results: the tool
 agent and a no-tool agent failed 0 of 20; the toolbox agent failed 7 of 20 with
 intermittent `InternalServerError` (HTTP 500), so the toolbox preview is the
 suspected cause, not the gateway or model. The notebook makes paid Responses
-requests and deletes its agents, toolbox, vector store and conversation at the end.
+requests and deletes its agents, toolbox, vector store and both conversations at the end.
 
 `gateway.bicep` creates the `byom01-tracing` project connection to the demo
 Application Insights (managed identity, because local auth is disabled), so agent

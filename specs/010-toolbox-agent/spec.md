@@ -57,8 +57,10 @@ feature; a support request with the failing request IDs is the follow-up.
 
 - `notebooks/07_toolbox_agent.ipynb`: upload ten documents in `data/brackenford/`
   to a vector store; create the tool agent, a toolbox, and the toolbox agent;
-  ask questions through `active_agent` (default tool agent); compare failure rates;
-  clean up both agent versions, the toolbox, the vector store and the conversation.
+  ask one initial question per agent, then optionally run the other nine
+  questions through explicit tool-agent and toolbox-agent loops;
+  compare failure rates; clean up both agent versions, the toolbox, the vector
+  store and both conversations.
 - `infra/gateway.bicep`: a Foundry `AppInsights` project connection
   (`ProjectManagedIdentity`) to the existing Application Insights, plus Monitoring
   Metrics Publisher for the project identity, so agent runs are traced.
@@ -68,6 +70,20 @@ feature; a support request with the failing request IDs is the follow-up.
 
 - Retry or fallback handling for toolbox errors.
 - APIM request/response body logging (see Known issues).
+
+### Approved explicit invocation cleanup (2026-12-03)
+
+Follow-up: the initial examples each make exactly one request. Move the other
+nine questions into a later optional list and separate explicit loops. Keep
+the initial question independent of loop variables so rerunning an initial
+example still asks the first question.
+
+Remove the mutable `active_agent` selector and shared `ask` helper. Each labelled
+loop explicitly targets its named agent, prints the target/question, and uses an
+independent conversation. Define the existing ten questions once. Either loop may
+run first after conversation setup; cleanup removes both conversations even when
+only one loop ran. Preserve agent/tool setup, authentication and the 20-run
+comparison. Earlier saved outputs remain historical, not validation of this edit.
 
 ## Constraints
 
