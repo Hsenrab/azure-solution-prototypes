@@ -52,8 +52,9 @@ demo ID) for Foundry portal navigation. GPT-5.4 remains an account-level deploym
 the backend project does not change the gateway route or host another model.
 
 **Out of scope**: RAG answer generation, knowledge bases, Foundry IQ connections,
-Foundry IQ agent tools, evaluations, streaming tests, failover, and load testing.
+Foundry IQ agent tools, streaming tests, failover, and load testing.
 Notebook 12 adds Blob ingestion and vector retrieval, not an answering LLM.
+Notebook 10 includes a one-off connected-model evaluation (preview).
 
 **Costs**: APIM Standard and Search S1 have ongoing capacity charges even when
 idle. Foundry uses S0; the backend deploys a pay-per-token model, but the
@@ -132,7 +133,10 @@ source for a later knowledge-base walkthrough. **Only this notebook** deploys
 [function.bicep](./infra/function.bicep); the original infrastructure deployment,
 main Bicep and third-party gateway remain unchanged. No knowledge source or
 knowledge base is created yet, and no new OpenAI resource or vector database is
-needed. Hosting and integration remain **live-unverified**.
+needed. **User-run verified 2026-12-04:** MCP initialization, tool discovery and
+the directory call succeeded. This verifies endpoint/tool access, not
+infrastructure deployment, publishing, storage/telemetry authentication, cleanup
+or knowledge-base integration end to end.
 
 The notebook provisions a Python 3.12 Flex Consumption Function App, dedicated
 key-disabled storage/deployment container, a user-assigned identity, workspace and
@@ -154,10 +158,11 @@ deployment operation accepts a package URL, not a local ZIP stream.
 Do not enable shared keys or change networking to work around local restrictions.
 Role grants can take a few minutes to propagate before publishing.
 
-In **Load Configuration**, `USE_BROWSER_AUTH = True` (default) selects
-`InteractiveBrowserCredential`; `False` reuses `AzureCliCredential`, matching
-main's notebooks 06/07/08. **Sign In to Azure** explicitly acquires an ARM token
-without displaying it; check for a browser window behind VS Code. Infrastructure
+In **Load Configuration**, `USE_BROWSER_AUTH = False` (current default) reuses
+`AzureCliCredential`; set it to `True` to select `InteractiveBrowserCredential`.
+Notebooks 06/07/08 in this branch still use Azure CLI authentication.
+**Sign In to Azure** explicitly acquires an ARM token without displaying it;
+in browser mode, check for a browser window behind VS Code. Infrastructure
 deployment, publishing/status polling and MCP-key retrieval reuse this selected
 credential without automatic fallback. Publishing requests an App Service token
 (`https://appservice.azure.com/.default`) from the same credential.
@@ -199,7 +204,8 @@ No APIM ownership or gateway configuration is required for this notebook.
 All newly provisioned resources live in the selected demo group and are removed
 by the standard destroy journey when that group is intentionally deleted. Never
 use group deletion to remove a Function hosted with unrelated pre-existing
-resources. No live deployment or cleanup has been performed for this extension.
+resources. Live deployment/publishing and cleanup acceptance have not been
+independently verified; the successful user-run MCP check does not establish them.
 
 The [Foundry Tools walkthrough](./notebooks/demo-foundry-tools.ipynb) keeps steps
 1–4 non-LLM. **Step 5 — ANSWER** uses the existing APIM Chat Completions route:
@@ -506,9 +512,11 @@ Test creates a unique no-tool prompt agent referencing
 response ID, APIM request/routing records, verification state, and cleanup state.
 APIM reads only the UUID marker for correlation; diagnostics log zero body bytes
 and no authorization headers. The outer Foundry response ID is not assumed to
-equal a backend response ID. While the APIM logger is removed (see
-[Known issues](#known-issues)), the gateway evidence check finds no APIM records
-and reports pending/unverified.
+equal a backend response ID. The Test notebook queries Application Insights
+`AppTraces`. While its APIM Application Insights logger is removed (see
+[Known issues](#known-issues)), that evidence remains pending/unverified.
+Search configuration separately enables Azure Monitor `ApiManagementGatewayLogs`;
+those logs do not restore the Test notebook's marker-based trace evidence.
 
 For a telemetry delay, reopen Test and run **Load Gateway Settings** and
 **Check Gateway Evidence** only. This queries the original marker without paid
@@ -636,8 +644,10 @@ The Azure AI Projects SDK example additionally needs `FOUNDRY_PROJECT_ENDPOINT`
 without `/openai/v1/` and Entra project access, even when inference uses a key.
 All selected endpoints must support the notebook's protocol and authorize the
 supplied identity/key and model. Configure writes `FOUNDRY_MODEL_NAME` for the
-Responses notebook and `FOUNDRY_CHAT_MODEL_NAME` for 05b, preserving shared
-endpoint/authentication settings. Do not substitute the Responses reference in 05b.
+Responses notebook and retains `FOUNDRY_CHAT_MODEL_NAME` for the separate
+Chat Completions connection, preserving shared endpoint/authentication settings.
+Notebook 05b uses `APIM_BASE_URL`, `APIM_MODEL_NAME` and APIM authentication
+settings only; it does not consume either Foundry model-reference variable.
 
 **Direct APIM user access**
 
@@ -669,8 +679,12 @@ connected-model test's gateway telemetry verification.
   `identityClientId: 'SystemAssigned'` currently fails with "System-Assigned Managed
   Identity is required" even though the identity is enabled (a platform issue also
   reported on Microsoft Q&A). The logger and API diagnostic are removed from
-  [gateway.bicep](./infra/gateway.bicep) until this is resolved, so APIM sends no
-  telemetry and the Test notebook's gateway evidence stays pending.
+  [gateway.bicep](./infra/gateway.bicep) until this is resolved, so the Test
+  notebook's `AppTraces`-based gateway evidence stays pending. This does not
+  disable all APIM telemetry: notebook 11's Search configuration enables
+  resource-specific `ApiManagementGatewayLogs` through a separate Azure Monitor
+  logger/diagnostic path, including the existing chat API. Foundry agent tracing
+  to Application Insights is also separate and remains configured.
 - **Toolbox agent 500s.** The toolbox path in notebook 07 fails intermittently;
   use the tool agent for reliable results.
 
