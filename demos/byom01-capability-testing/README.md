@@ -117,12 +117,89 @@ deploying. This is a prototype, not a production availability configuration.
 | [11_configure_search.ipynb](./notebooks/11_configure_search.ipynb) | Configure Search's gateway access and related billing permissions only; save non-secret gateway settings |
 | [12_search_integrated_vectorization.ipynb](./notebooks/12_search_integrated_vectorization.ipynb) | Configure, index and query the baseline pipeline through the configured shared APIM |
 | [13_search_enrichment.ipynb](./notebooks/13_search_enrichment.ipynb) | Configure, index and query with native NER and indexing-time LLM summaries through existing APIM Chat Completions |
+| [14_configure_function.ipynb](./notebooks/14_configure_function.ipynb) | Independently deploy and publish a small MCP Function and verify its synthetic contact-directory tool; no APIM dependency |
 | [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
 | [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
 | [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
 | [X_remove_responses.ipynb](./notebooks/X_remove_responses.ipynb) | Temporarily remove or restore only the existing APIM Responses operation |
 | [X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) | Separately review and explicitly delete the backend resource group, then purge and verify its exact Foundry account |
 | [X_destroy.ipynb](./notebooks/X_destroy.ipynb) | Standard resource deletion and Cognitive Services purge |
+
+### Independent MCP Function configuration
+
+[Notebook 14](./notebooks/14_configure_function.ipynb) prepares an API-backed
+source for a later knowledge-base walkthrough. **Only this notebook** deploys
+[function.bicep](./infra/function.bicep); the original infrastructure deployment,
+main Bicep and third-party gateway remain unchanged. No knowledge source or
+knowledge base is created yet, and no new OpenAI resource or vector database is
+needed. Hosting and integration remain **live-unverified**.
+
+The notebook provisions a Python 3.12 Flex Consumption Function App, dedicated
+key-disabled storage/deployment container, a user-assigned identity, workspace and
+Application Insights. Storage and telemetry use managed identity, with scoped
+permissions in [function-access.bicep](./infra/function-access.bicep). Basic
+publishing credentials and local Application Insights authentication stay disabled.
+Flex has no always-ready instances configured; cold starts can add latency.
+Function execution/build, storage and telemetry incur usage charges.
+
+After updating dependencies through setup, supply the explicitly selected
+`AZURE_SUBSCRIPTION_ID`, existing intended demo `AZURE_RESOURCE_GROUP`, and a
+supported `AZURE_LOCATION` through environment settings. The deployer needs
+resource creation, role-assignment, app publishing and host-key-read permissions.
+Use Azure CLI with Bicep support for local template compilation only; this step
+doesn't need an Azure login. The notebook uses the Resource Management SDK to
+deploy infrastructure and HTTPS to upload the in-memory ZIP to the deployed app's
+actual SCM `/api/publish` endpoint with remote Linux build. The management SDK's
+deployment operation accepts a package URL, not a local ZIP stream.
+Do not enable shared keys or change networking to work around local restrictions.
+Role grants can take a few minutes to propagate before publishing.
+
+In **Load Configuration**, `USE_BROWSER_AUTH = True` (default) selects
+`InteractiveBrowserCredential`; `False` reuses `AzureCliCredential`, matching
+main's notebooks 06/07/08. **Sign In to Azure** explicitly acquires an ARM token
+without displaying it; check for a browser window behind VS Code. Infrastructure
+deployment, publishing/status polling and MCP-key retrieval reuse this selected
+credential without automatic fallback. Publishing requests an App Service token
+(`https://appservice.azure.com/.default`) from the same credential.
+**Browser mode does not require a separate `az login`.**
+
+After **Publish MCP Service** accepts the upload, run **Wait for Publishing**.
+It polls the SCM status once per second for up to 15 minutes and requires
+success for the returned deployment ID, not an earlier successful deployment.
+Failed, cancelled, conflicting or partially successful deployments and HTTP
+errors stop the notebook. A timeout or disappearing SCM status endpoint leaves
+completion unverified; inspect deployment logs before publishing again. Tokens
+aren't printed or persisted, and basic publishing authentication stays disabled.
+
+[function_mcp/](./function_mcp/) contains just one read-only tool,
+`get_support_contacts`, returning three fictional records for transport,
+attendance and family-language support. The bundled snapshot is returned live by
+the API, but isn't a real-time feed from an external service. **Verify MCP Tool**
+initializes an MCP session, lists tools and checks the returned transport
+contact/hours. It does not prove Search knowledge-base integration.
+Verification uses the current MCP `streamable_http_client` API with a scoped
+`httpx.AsyncClient` supplying the endpoint-key header; MCP 1.30 or later is required.
+
+The notebook writes `MCP_FUNCTION_APP_NAME`, `MCP_FUNCTION_RESOURCE_ID` and
+`MCP_SERVER_URL` to `env/.env`; process variables override file values on read.
+The MCP extension requires its **`mcp_extension` system key**, sent as
+`x-functions-key`, not an ordinary function key or storage key. Notebook 14 obtains
+it in memory through the Web management SDK and the selected browser/CLI credential, checks
+the app hostname matches, and never saves or prints it. In a fresh kernel rerun
+**Load Configuration**, **Sign In to Azure** and **Load MCP Credential** before verification. An
+explicit `MCP_SERVER_KEY` takes precedence without an automatic authentication
+retry. Never commit a key or paste it into notebook source/output.
+
+**Existing resources:** if an equivalent HTTPS MCP service already exposes this
+tool/response, skip sign-in, prepare, infrastructure deployment, publishing/wait and settings
+writer sections. Supply `MCP_SERVER_URL` and `MCP_SERVER_KEY` and run the credential
+and verification sections. An empty Function App is not an equivalent service.
+No APIM ownership or gateway configuration is required for this notebook.
+
+All newly provisioned resources live in the selected demo group and are removed
+by the standard destroy journey when that group is intentionally deleted. Never
+use group deletion to remove a Function hosted with unrelated pre-existing
+resources. No live deployment or cleanup has been performed for this extension.
 
 The [Foundry Tools walkthrough](./notebooks/demo-foundry-tools.ipynb) keeps steps
 1–4 non-LLM. **Step 5 — ANSWER** uses the existing APIM Chat Completions route:

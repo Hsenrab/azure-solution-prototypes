@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "results": [
+    {
+      "id": "travel-assistance",
+      "title": "Synthetic school transport support",
+      "email": "transport@brackenford.example",
+      "opening_hours": "Monday-Friday, 09:00-17:00 UK local time",
+      "availability": "Accepting enquiries about rural school transport and travel assistance."
+    },
+    {
+      "id": "attendance-support",
+      "title": "Synthetic attendance support",
+      "email": "attendance@brackenford.example",
+      "opening_hours": "Monday-Friday, 09:00-16:00 UK local time",
+      "availability": "Appointments available for attendance-support planning."
+    },
+    {
+      "id": "family-language-support",
+      "title": "Synthetic family language support",
+      "email": "language@brackenford.example",
+      "opening_hours": "Tuesday-Thursday, 10:00-16:00 UK local time",
+      "availability": "Interpreting enquiries accepted; appointments arranged in advance."
+    }
+  ]
+}
