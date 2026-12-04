@@ -4,6 +4,24 @@
 
 ## Summary
 
+### Tracing-name handoff (2026-12-03)
+
+Adapt `infra/gateway.bicep` to export the existing `tracingConnection.name`,
+then `notebooks/02_configure.ipynb` to write it as
+`FOUNDRY_TRACING_CONNECTION_NAME` through the existing `set_key` loop.
+Adapt only notebook 08's settings load and tracing lookup, plus README and
+`env/.env.example`. Reuse all resource properties, authentication, telemetry,
+agent code, metadata and other notebooks unchanged. This follows the
+constitution/Azure Demo Authoring infra-first handoff; no new resource,
+framework, dependency, catch wrapper or alternate path.
+
+Validate actual writer and consumer cells with synthetic values and mocks:
+arbitrary names survive unchanged, missing names fail locally, unrelated
+settings are preserved. Compile Python cells and Bicep if a compiler is
+available; preserve notebook sources/outputs outside the agreed delta.
+No live Azure calls or reads/writes of the user's `.env`. The existing
+Application Control blocker on the hygiene hook must not be bypassed.
+
 Prove a MAF agent with one custom tool (pirate tide times) can run as a Foundry hosted agent, deployed from a zip of source, using the connected model `byom01-gateway/gpt-5.4` via the project endpoint, with container-side tool telemetry sent to Application Insights using Entra. The agent remains a small source folder and notebook; one narrow Bicep role assignment grants its identity telemetry access.
 
 ## Existing sources and reuse decisions
@@ -65,6 +83,20 @@ new hosted version, wait until active, complete telemetry access, ask for tide
 times and check the matching tool span. Clean up the test version and its
 notebook-managed telemetry role, respecting externally managed assignments.
 The expected upstream URL alone does not verify runtime routing.
+
+## Foundry-only settings cleanup
+
+Adapt only the settings/model cells in notebooks 06-08, the toolbox URL in 07
+and telemetry subscription references in 08. Reuse existing environment
+producers and SDK flows; remove gateway loading and upstream selectors.
+Update related README, environment comments and metadata. Compile notebook cells
+and mock settings/client construction offline; no Azure calls or new tooling.
+
+Adapt the same settings cells with a top-of-cell browser/CLI toggle, using the
+existing `azure-identity` dependency. Preserve CLI subscription targeting and
+downstream credential reuse; verify both constructors with mocked clients.
+Add a separate token-acquisition cell after settings using the same credential
+and Foundry scope; verify token suppression and unwrapped authentication failures.
 
 ## Entra telemetry correction
 

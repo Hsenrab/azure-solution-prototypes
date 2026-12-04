@@ -4,6 +4,74 @@
 
 **Branch**: `005-byom-capability-testing`
 
+## Approved companion removal (2026-12-03)
+
+Delete `demos/byom01-capability-testing/notebooks/05c_direct_api.ipynb`.
+Adapt only its active references and obsolete unverified/comparison notes in
+05b's introductory Markdown, README, `env/.env.example` and metadata.
+Record the supplied successful API-key HTTPS run without replaying it or
+generalizing it to other combinations. Reuse 05b runtime code and saved results
+unchanged; compare a hash excluding only its introductory Markdown source.
+Check the deleted path, active references, JSON and scoped whitespace offline.
+No infrastructure, auth, dependencies, local `.env` or other notebook changes.
+The existing Application Control hook blocker remains; do not bypass it.
+Earlier retention requirements below are historical and superseded.
+
+## Approved merge into 05b (2026-12-03; historical retention decision)
+
+| Source path | Decision | Necessary delta / constraint |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/05c_direct_api.ipynb` | Reuse unchanged | Copy only optional-version settings and query arguments into 05b. Preserve the entire comparison notebook byte-for-byte, including user outputs. |
+| `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb` | Adapt | Keep 19 cells/headings/placeholders; broaden base-URL instructions and restore fail-fast validation, read optional API version, pass its query to SDK/HTTPS, remove invalid `response.text`, clear outputs/counts and kernel display-name metadata. Preserve all other source/metadata and auth/result behavior. |
+| `demos/byom01-capability-testing/README.md`, `env/.env.example`, `metadata.json` | Adapt | Describe 05b's combined contract and 05c's retained comparison status. Preserve existing settings and historical evidence, distinguishing it from merged-revision live acceptance. |
+| Existing infrastructure, original Responses notebook, setup/destroy, generated-settings writers, dependencies and local `.env` | Reuse unchanged | This is an external client-contract change, not platform drift; no Azure/subscription/identity operations. |
+
+Constitution check: continue the existing feature and Azure Demo Authoring
+workflow; no new scaffold, framework or permanent tests. Both requests consume
+the same file-driven query mapping. No extra fallback or catch wrapper. Use
+focused offline mocked SDK/HTTPS cases for absent/blank/nonempty versions and
+key/custom-header/Entra modes, plus invalid base URLs and original 404 handling.
+Compare 05c's captured hash before/after. Compile all four Python cells, parse
+metadata, check whitespace and verify 05b's clean notebook state. The configured
+pre-commit launcher was already blocked by Windows Application Control; do not
+bypass that policy or claim the hook passed. Live validation is left to the
+user's requested test.
+
+## Approved 05c deployment-specific companion (2026-12-03; historical)
+
+| Source path | Decision | Necessary delta / constraint |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/05b_direct_api.ipynb` | Reuse unchanged | Copy only settings/authentication and SDK/HTTPS poem-result patterns into the new companion. Do not copy saved outputs or the user-added SDK `response.text` access; ChatCompletion has no such field. |
+| `demos/byom01-capability-testing/notebooks/05c_direct_api.ipynb` | New | Four small Python cells: settings, authentication, OpenAI request, HTTPS request. Use the complete `APIM_BASE_URL`, optional `APIM_API_VERSION` and existing deployment/auth settings. Preserve any configured gateway prefix. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md`, `metadata.json` | Adapt | Document the full base URL contract and optional API-version setting without changing v1 consumers or adding customer values. |
+| `specs/007-byom-direct-api/spec.md`, `plan.md`, `tasks.md` | Adapt | Append this approved companion and actual evidence; retain earlier experiments. |
+| Existing Bicep/policy, Configure, environment producers, setup/destroy, requirements, original notebooks and local `.env` | Reuse unchanged | External routing mismatch is not demo infrastructure drift. No resource, network, identity, subscription or dependency change is required. |
+
+Approved simplification: keep `OpenAI` and 05b's exact authentication pattern.
+The supplied base URL already contains any deployment-specific path; do not
+reconstruct it or introduce `APIM_AZURE_ENDPOINT`. Read optional
+`APIM_API_VERSION` once, passing a nonempty value as `api-version` through SDK
+`default_query` and HTTPS `params`. An empty version supplies no query.
+Keep the existing request-level Authorization omission for custom key headers.
+No automatic route/auth fallback or customer-specific routing logic.
+
+Constitution check: follow Azure Demo Authoring and its workflow reference;
+extend this existing feature instead of introducing a new scaffold. Keep all
+runtime code demo-local, no Foundry/agent/platform changes, no live operations,
+and no credential-file reads during validation. No catch-and-explain wrapper.
+Offline mocked requests already confirmed that the installed `OpenAI` client
+preserves both v1 and prefixed deployment base URLs and appends the version via
+`default_query`. The final notebook cells still require their focused checks.
+
+Validate all new Python cells locally and exercise both request cells with
+synthetic environment values and intercepted transports. Check the exact
+prefixed deployment URL/query, API-key headers, bearer key and fake Entra token,
+one request per example, success result handling and original 404 propagation.
+Run the existing targeted notebook hygiene hook and metadata JSON/whitespace
+checks. No permanent test harness or paid replay. Live acceptance remains the
+user-run settings/authentication plus one chosen request returning a poem and
+completion ID; a successful Postman request is not a notebook validation result.
+
 ## Approved 05b APIM-only revision (2026-12-01)
 
 | Source path | Decision | Necessary delta |

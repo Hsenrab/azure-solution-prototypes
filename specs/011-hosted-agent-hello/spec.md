@@ -12,6 +12,18 @@
 
 ## Problem and hypothesis
 
+### Approved tracing-name handoff (2026-12-03)
+
+Make notebook 08's existing Foundry tracing connection reusable through
+`FOUNDRY_TRACING_CONNECTION_NAME` in `env/.env`, rather than a hard-coded
+connection name. Export `tracingConnection.name` from the existing Bicep
+resource and write that output through Configure's existing settings writer.
+08 must read the name and fail fast when it is missing. Acceptance: an arbitrary
+synthetic deployed name reaches the environment writer and Foundry lookup
+unchanged. Preserve connection properties, identities, telemetry metadata,
+agent behavior and saved outputs. No live operations, local `.env` edits or
+broader gateway-file refactor in 06-08.
+
 Prompt agents (notebooks 06 and 07) cannot run custom code. A Microsoft Agent Framework (MAF) agent with a custom Python tool needs a Foundry hosted agent.
 
 **Hypothesis**: a MAF agent with one custom tool, deployed as a Foundry hosted agent from a zip of source code, can use the APIM connected model (`byom01-gateway/gpt-5.4`) through the Foundry project endpoint, with no Bicep changes.
@@ -83,6 +95,19 @@ both selector mappings and the deployment environment consumer. No terminal
 validation, deployment or live inference is authorized by this extension.
 Chat Completions hosted-agent routing remains live-unverified; the original
 spike/telemetry results remain unchanged and do not validate the new mode.
+
+## Approved Foundry-only settings cleanup
+
+Supersede the upstream selectors in notebooks 06-08: read the project endpoint,
+subscription and selected `FOUNDRY_MODEL_NAME` from `env/.env`, without
+`gateway.json`. Preserve authentication, tools, hosted code, telemetry and cleanup;
+08 also retains its configurable tracing connection name. Verify offline only.
+
+Approved authentication toggle: notebooks 06-08 default `USE_BROWSER_AUTH` to
+`True` for interactive browser Entra login without CLI; `False` retains CLI
+authentication. No automatic fallback or other workflow changes.
+The approved **Sign In to Foundry** cell explicitly acquires a token after
+settings and before agent creation, without displaying it or changing credentials.
 
 ## Entra telemetry follow-up (2026-11-25)
 

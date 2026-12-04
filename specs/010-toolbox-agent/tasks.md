@@ -27,3 +27,25 @@ authentication, document upload, outer Responses calls, cleanup and historical
 results are unchanged. No Bicep changes, fallback or catch-and-explain wrapper.
 No notebook execution, terminal validation, hygiene hook or live Azure call was
 performed; Chat Completions tool/toolbox routing remains live-unverified.
+
+## Explicit question loops
+
+- [X] T011 Replace selection/helper-based questions in `demos/byom01-capability-testing/notebooks/07_toolbox_agent.ipynb` with one question list, separate conversations and explicit named-agent loops; adapt cleanup and the related README.
+- [X] T012 After T011, compile notebook code and mock both loop orders, verifying all questions, explicit target output, conversation isolation, failure propagation and cleanup; preserve setup/comparison sources and check whitespace.
+
+Validation: all 16 code cells compiled and all ten original questions were
+preserved. Mocked runs covered both loop orders and either loop alone with stale
+selector/conversation variables present; exact agent names, question order and
+separate conversation IDs were correct. Cleanup removed both conversations and
+the existing test resources. Errors propagated without fallback. Setup and
+comparison sources matched the checkpoint; whitespace passed. Saved outputs
+remain historical. No live Azure calls; the existing hygiene-hook blocker remains.
+
+- [X] T013 Make the initial examples in `demos/byom01-capability-testing/notebooks/07_toolbox_agent.ipynb` ask one question each; move the remaining nine into optional explicit loops and update the related README/spec/plan.
+- [X] T014 After T013, verify exactly one request per initial example, nine per optional loop, unchanged first-question selection after optional runs, preserved questions/targets/conversations and notebook syntax/whitespace.
+
+Single-question validation: 19 code cells compiled. Mocked runs in both initial
+example orders made exactly one request per example and nine per optional loop,
+with the expected targets/conversations and all ten original questions preserved.
+Rerunning initial examples after optional loops still used the first question.
+Whitespace passed; no live calls.

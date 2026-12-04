@@ -35,6 +35,83 @@ live key authentication and an additional post-policy agent replay were not run.
 The user accepted manual notebook runs plus built-in checks and source inspection
 for this prototype, without a permanent test harness or duplicate paid requests.
 
+## Approved companion removal (2026-12-03)
+
+The user confirmed 05b now passes and authorized deleting the redundant 05c.
+The supplied HTTPS output shows API-key authentication, a deployment-specific
+`chat/completions?api-version=2024-02-01` URL, nonempty poem and completion ID.
+This is user-run evidence for that combination, not a new assistant-run live
+test or proof of the SDK path for the same configuration.
+
+Delete 05c and remove active comparison links/guidance from 05b, README,
+environment example and metadata. Preserve 05b's working code, saved results
+and other metadata. Retain the earlier companion/merge decisions below as
+history, superseded only regarding keeping 05c. No live calls or local `.env`
+changes.
+
+## Approved merge into 05b (2026-12-03; historical retention decision)
+
+The user approved merging 05c's optional API version into 05b rather than
+maintaining two separate request implementations. Keep 05c byte-for-byte
+unchanged for comparison; do not delete it.
+
+05b must read a complete `APIM_BASE_URL` and optional `APIM_API_VERSION` from
+`env/.env`, using the existing OpenAI client with `default_query` and HTTPS
+with `params`. Empty/missing versions preserve the existing no-query v1
+requests. Preserve authentication, URL/error-body printing, normal-stop/text/ID
+checks and all 19 cells/headings/Foundry placeholders. Restore the normal URL
+validation temporarily disabled during user experimentation, remove the
+invalid SDK `print(response.text)`, and clear 05b's outputs/execution counts
+for fresh testing. No customer defaults, alternate clients, route guessing,
+fallbacks, catch wrappers, infrastructure changes or local `.env` edits.
+
+Update the existing README, environment example and metadata to describe 05b
+as the combined example and 05c as retained for comparison. Prior Entra success
+is historical evidence, not proof of this merged revision. Validate both URL
+contracts and optional version paths with mocked requests, preserving 05c's
+hash. No live gateway calls are authorized.
+
+## Approved 05c deployment-specific companion (2026-12-03; historical)
+
+**Problem:** Some external gateways expose deployment-specific Azure OpenAI
+Chat Completions routes rather than the OpenAI v1 contract tested in 05b.
+Changing 05b would unnecessarily alter a working cross-customer example.
+
+**Hypothesis:** A separate `05c_direct_api.ipynb` can issue the same single
+Chat Completions request through SDK or HTTPS using a complete file-configured
+base URL and optional API version, without changing 05b.
+
+Approved simplification: retain the `OpenAI` client rather than introducing
+`AzureOpenAI`. Read the full route prefix from `APIM_BASE_URL` and an optional
+`APIM_API_VERSION`, plus existing model/key/header/token-scope settings, from
+`env/.env`. The base URL may end in `/openai/v1/` or in
+`/openai/deployments/<deployment>/`, including any gateway-specific prefix.
+Do not introduce a separate endpoint setting, hard-code customer values or
+change the local credentials file. Document the optional version and the
+different base URL contracts in `env/.env.example`.
+
+Acceptance:
+- SDK and HTTPS independently target `{APIM_BASE_URL}/chat/completions`, preserving
+  the complete gateway prefix. Supply `api-version` only when configured,
+  through SDK `default_query` and HTTPS `params`, not the base URL query string.
+- A configured key takes precedence; custom key headers and bearer-key mode
+  match 05b. Otherwise use DefaultAzureCredential and the configured scope.
+  Print the attempted method, never credentials.
+- Retain normal-stop, nonempty poem and completion-ID checks. HTTPS prints its
+  actual request URL and error response body before propagating the original
+  exception. No retries, fallback routes, agents or catch-and-explain wrappers.
+- Leave 05b, Responses examples, Bicep, generated-settings writers, connections,
+  setup/destroy and dependencies unchanged. Update directly related demo docs
+  and metadata; add no framework or permanent test harness.
+- Offline mocked requests verify both request forms, key/header/Entra branches
+  and failure propagation without reading credentials or contacting Azure.
+  Live gateway compatibility remains unverified until a separately approved run.
+
+Reuse context: `05b_direct_api.ipynb` supplies settings/authentication and result
+patterns; `infra/gateway.bicep` already defines this demo's v1 gateway correctly
+and is not the source of the external contract mismatch. Existing user-run
+evidence above/below is historical and does not validate the new companion.
+
 ## Approved 05b APIM-only revision (2026-12-01)
 
 Keep all 19 cells and section headings/order so 05b mirrors notebook 05. Preserve

@@ -263,5 +263,6 @@ output directTokenScope string = '${tokenAudience}/.default'
 output workspaceId string = workspace.properties.customerId
 output workspaceResourceId string = workspace.id
 output applicationInsightsResourceId string = insights.id
+output tracingConnectionName string = tracingConnection.name
 output backendRoleAssignmentId string = backendAccess.outputs.roleAssignmentId
 output telemetryRoleAssignmentId string = telemetryAccess.id

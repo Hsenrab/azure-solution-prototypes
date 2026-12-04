@@ -8,6 +8,27 @@ description: "Minimal, dependency-ordered tasks for notebook 08 hosted agent hel
 
 ## Tasks
 
+- [X] T019 Export the existing tracing connection name from `demos/byom01-capability-testing/infra/gateway.bicep` and populate `FOUNDRY_TRACING_CONNECTION_NAME` in `notebooks/02_configure.ipynb` through the existing settings writer.
+- [X] T020 After T019, consume the setting in `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb` with a missing-setting error; update `env/.env.example` and README. Preserve other gateway dependencies, auth, telemetry and outputs.
+- [X] T021 After T019/T020, validate synthetic name propagation through actual cells, missing-setting failure, Python/Bicep checks where available and whitespace; record any tooling blockers without live calls or local `.env` access.
+
+Tracing-name validation (2026-12-03): all Python cells in Configure and 08
+compiled. The actual settings writer ran against disposable files with an
+arbitrary tracing name; it preserved unrelated keys, a synthetic existing key
+and comments. The actual 08 settings/deployment cells, with mocked SDK clients,
+looked up that generated name and retained the selected model and Entra telemetry
+environment. Missing/empty/whitespace names failed before gateway-file/client
+access. Temporary files were cleaned up. Scoped whitespace passed.
+
+The new Bicep output references the existing tracing resource's `.name`; its
+resource properties are unchanged. Compilation could not be run: no `az` or
+`bicep` command, standard user Bicep binary or Bicep extension binary was found.
+The prior Application Control blocker on the hygiene hook remains; no bypass or
+hook success is claimed. No live calls, credentials, deployment or user `.env`
+access. The handoff is implemented, not yet populated into the user's existing
+file by a live Configure run. Other gateway-file dependencies remain unchanged
+as explicitly agreed; removing those is separate work.
+
 - [X] T001 Create `demos/byom01-capability-testing/hosted_agent_hello/requirements.txt` with `agent-framework`, `agent-framework-foundry-hosting`, `azure-identity`, `python-dotenv`.
 - [X] T002 Create `demos/byom01-capability-testing/hosted_agent_hello/main.py`: MAF `Agent` with `FoundryChatClient` (project endpoint and model from env vars, `DefaultAzureCredential`), one `tide_times` tool, `default_options={"store": False}`, served by `ResponsesHostServer(agent).run()`.
 - [X] T003 Create `demos/byom01-capability-testing/notebooks/08_hosted_agent_hello.ipynb`, adapting the settings, client and trace cells from `07_toolbox_agent.ipynb`. Small cells: intro; load settings; zip `hosted_agent_hello/` flat with sha256; `create_version_from_code` (python_3_13, remote_build, `PYTHONNOUSERSITE=1`, model env var `byom01-gateway/gpt-5.4`); wait for `active` (raise on `failed`); ask for tide times with `get_openai_client(agent_name=...)` + `responses.create`; check trace in Application Insights; delete the agent. Depends on T001 and T002.
@@ -46,3 +67,32 @@ were not changed. No Bicep changes, fallback or catch-and-explain wrapper.
 No notebook execution, terminal validation, hygiene hook, deployment or live
 inference was performed; Chat Completions hosted-agent routing remains
 live-unverified. The existing T010 cleanup verification remains pending.
+
+## Foundry-only settings cleanup
+
+- [X] T022 Replace gateway loading/upstream selection in `demos/byom01-capability-testing/notebooks/{06_prompt_agent,07_toolbox_agent,08_hosted_agent_hello}.ipynb` with existing Foundry environment settings; update dependent toolbox/telemetry references without changing SDK behavior.
+- [X] T023 After T022, update related settings/model descriptions in `demos/byom01-capability-testing/{README.md,env/.env.example,metadata.json}`.
+- [X] T024 After T022/T023, compile notebook Python cells and mock actual settings/model cells with synthetic environment values; verify no gateway dependency or live calls and run scoped whitespace checks.
+
+Validation: 36 Python cells compiled; six actual settings/model executions with
+mocked clients accepted synthetic native and connected-model names without
+gateway reads. Toolbox URL, telemetry subscription and hosted model/Entra
+settings passed offline checks. Scoped whitespace passed. No live calls, local
+environment-file changes or new wrappers; the existing hygiene-hook blocker
+remains. T010 is unrelated and remains pending.
+
+- [X] T025 Add the approved default-browser `USE_BROWSER_AUTH` toggle to the settings cells in `demos/byom01-capability-testing/notebooks/{06_prompt_agent,07_toolbox_agent,08_hosted_agent_hello}.ipynb` and document it in `demos/byom01-capability-testing/README.md`; preserve downstream behavior.
+- [X] T026 After T025, compile the changed notebooks and verify both credential branches with mocked constructors; check whitespace and report live sign-in as unverified.
+
+Toggle validation: 36 Python cells compiled; all six browser/CLI settings-cell
+cases selected only the requested credential and passed it to the project client.
+CLI mode retained the configured subscription. Whitespace passed; live browser
+sign-in was not exercised. No fallback, wrapper or infrastructure changes.
+
+- [X] T027 Add **Sign In to Foundry** after settings in `demos/byom01-capability-testing/notebooks/{06_prompt_agent,07_toolbox_agent,08_hosted_agent_hello}.ipynb` and update `demos/byom01-capability-testing/README.md`; reuse the selected credential without displaying its token.
+- [X] T028 After T027, compile notebook cells and mock token acquisition for both modes, checking that authentication failures propagate and no token is printed; run scoped whitespace checks.
+
+Sign-in validation: 39 code cells compiled; all six mode/notebook cases requested
+the Foundry scope without printing the synthetic token. All six authentication
+failures propagated unchanged without a success message. Cell order and
+whitespace passed. Live browser sign-in remains unverified.

@@ -110,7 +110,7 @@ deploying. This is a prototype, not a production availability configuration.
 | [04_foundry_tools.ipynb](./notebooks/04_foundry_tools.ipynb) | Six non-LLM service SDK examples using the existing Foundry account; Document Intelligence is key-only |
 | [demo-foundry-tools.ipynb](./notebooks/demo-foundry-tools.ipynb) | Read a public report, mask/translate an enquiry, enrich both, then use an existing Foundry LLM to answer the parent's language-support question |
 | [05_direct_api.ipynb](./notebooks/05_direct_api.ipynb) | Pure Responses calls through APIM/Foundry via OpenAI SDK or HTTPS, plus an Azure AI Projects SDK example |
-| [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) | Direct APIM Chat Completions via SDK/HTTPS; Foundry Markdown placeholders retain notebook 05's layout |
+| [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) | Direct APIM Chat Completions via SDK/HTTPS with a complete base URL and optional API version; Foundry placeholders retain notebook 05's layout |
 | [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) | Create a no-tool prompt agent on the connected model with pirate-style instructions |
 | [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) | Give the pirate agent file search (town documents in `data/brackenford/`) and code interpreter, directly (tool agent) and through a toolbox (toolbox agent, which fails intermittently in preview) |
 | [08_hosted_agent_hello.ipynb](./notebooks/08_hosted_agent_hello.ipynb) | Deploy a Microsoft Agent Framework agent with a custom Python tool (source in `hosted_agent_hello/`) as a Foundry hosted agent from a zip, using the connected model |
@@ -160,7 +160,7 @@ Role grants can take a few minutes to propagate before publishing.
 
 In **Load Configuration**, `USE_BROWSER_AUTH = False` (current default) reuses
 `AzureCliCredential`; set it to `True` to select `InteractiveBrowserCredential`.
-Notebooks 06/07/08 in this branch still use Azure CLI authentication.
+Notebooks 06/07/08 default to browser authentication, independently of this flag.
 **Sign In to Azure** explicitly acquires an ARM token without displaying it;
 in browser mode, check for a browser window behind VS Code. Infrastructure
 deployment, publishing/status polling and MCP-key retrieval reuse this selected
@@ -220,19 +220,16 @@ individual assessment or admissions/dyslexia advice. Model usage is charged.
 After changing the letter or prompt, run with `USE_CACHED = False` to refresh
 the results before replaying them.
 
-Notebook 08 exports container/tool traces with Entra authentication; local authentication stays disabled. After the version becomes active, **Grant Telemetry Access** deploys [hosted-agent-telemetry.bicep](./infra/hosted-agent-telemetry.bicep) to assign Monitoring Metrics Publisher to the agent identity on the connected Application Insights resource. The deployer needs ARM deployment and role-assignment permissions in addition to Foundry Project Manager. Allow 2-5 minutes for RBAC propagation before invoking the agent. **Check Telemetry Access** then polls for that response's tool-call span for five minutes without another model call; the signed-in user needs log-query access. A timeout leaves ingestion unverified, rather than proving RBAC failed. **Verified 2026-11-25:** the current response's `execute_tool tide_times` span was found in Application Insights, confirming Entra-authenticated container telemetry works. The final cleanup removes the version and its telemetry role assignment.
+Notebook 08 exports container/tool traces with Entra authentication; local authentication stays disabled. It reads `FOUNDRY_TRACING_CONNECTION_NAME` from `env/.env`, generated from Bicep's connection-name output by Configure's **Write Gateway Settings**. Rerun Configure's gateway deployment/readback/writer to generate the new setting; for an existing project, supply its tracing connection name. The Foundry connection identifies the Application Insights resource; its connection string is read through Azure Resource Manager. After the version becomes active, **Grant Telemetry Access** uses the Python SDK with the credential selected by `USE_BROWSER_AUTH` to assign Monitoring Metrics Publisher to the agent identity on that resource. This works with demo-deployed or pre-existing resources without a CLI subprocess or Bicep compilation. The role, scope and deterministic assignment name match [hosted-agent-telemetry.bicep](./infra/hosted-agent-telemetry.bicep). The deployer needs read and role-assignment permissions on Application Insights in addition to Foundry Project Manager, but no ARM template-deployment permission. Allow 2-5 minutes for RBAC propagation before invoking the agent. **Check Telemetry Access** then polls for that response's tool-call span for five minutes without another model call; the signed-in user needs log-query access. A timeout leaves ingestion unverified, rather than proving RBAC failed. **Verified 2026-11-25:** the current response's `execute_tool tide_times` span was found in Application Insights, confirming Entra-authenticated container telemetry works. The final cleanup removes the version and its telemetry role assignment.
 
-Notebook 08 also has **Select Upstream API**: `USE_RESPONSES_UPSTREAM = False`
-(default) selects the existing Chat Completions connection; `True` selects the
-original Responses connection. It prints the selected model and expected upstream
-URL, and passes the reference into the new hosted version's
+Notebook 08 reads the project endpoint, subscription and tracing connection name
+from `env/.env`, without loading gateway configuration. **Select Foundry Model**
+uses `FOUNDRY_MODEL_NAME` and passes it into the new hosted version's
 `FOUNDRY_MODEL_DEPLOYMENT_NAME` environment variable. Hosted serving and
-container-to-Foundry calls remain Responses-based; only the connection's upstream
-route differs. Changing the flag requires a new hosted-agent version: clean up
-the previous test following its existing cleanup instructions, rerun setup and
-complete telemetry access for the new version before invoking it. Chat
-Completions hosted-agent routing is live-unverified; the earlier spike and
-telemetry results above are not evidence for this new mode.
+container-to-Foundry calls remain Responses-based. Changing the model requires
+cleanup, a new hosted-agent version and its telemetry setup. Model compatibility
+must be verified for the selected project; earlier results do not validate other
+models or connections.
 
 Notebook 09 remains reserved for the deferred hosted MAF workflow.
 
@@ -247,11 +244,31 @@ scenario has not yet been live-verified.
 [05b_direct_api.ipynb](./notebooks/05b_direct_api.ipynb) keeps notebook 05's
 19-cell layout and section order, but only its two direct APIM Chat Completions
 examples are runnable. Run **Load Endpoint Settings** and **Configure
-Authentication**, then choose **APIM via SDK** or **APIM via HTTPS**. Saved
-user-run outputs show successful Entra calls; live API-key mode was not tested.
+Authentication**, then choose **APIM via SDK** or **APIM via HTTPS**. Earlier
+manual Entra successes are recorded in [spec 007](../../specs/007-byom-direct-api/spec.md).
+A user-run HTTPS request also returned a poem and completion ID with API-key
+authentication, a deployment-specific base URL and an explicit API version.
+This verifies the tested combination, not all gateways or the SDK path for it.
 The Foundry settings/authentication and three request positions are Markdown
 placeholders linking back to those APIM examples. No Foundry settings are needed
 by 05b, and no failing Foundry request or automatic fallback is executed.
+
+05b also accepts deployment-specific Chat Completions base URLs and an
+optional `api-version` query. It keeps the same
+OpenAI client, key-or-Entra authentication and response checks.
+Set `APIM_BASE_URL` in `env/.env` to the
+complete prefix before `/chat/completions`, such as
+`https://<gateway>/<prefix>/openai/deployments/<deployment>/`, and
+`APIM_MODEL_NAME` to the accepted deployment/model. Set optional
+`APIM_API_VERSION` to the version required by the gateway; empty sends no version
+query. The SDK uses `default_query` and HTTPS uses `params`, not a query string
+inside the base URL. All routing values come from the file, with no customer
+defaults or automatic route fallback. These settings are shared: a
+deployment-specific base URL is not the v1 URL expected by notebook 05.
+Load settings/authentication and choose one request example; each execution is
+one paid call. Leave the version empty to preserve the original no-query v1
+flow. 05b requires an
+existing matching gateway route, not a change to this demo's v1 Bicep deployment.
 
 The direct Foundry project Chat Completions experiments returned HTTP 404,
 including with `byom01-gateway-chat/gpt-5.4`; that observed result is retained in
@@ -527,40 +544,76 @@ invocation, and before creating another test.
 
 ### Prompt agent example
 
+Notebooks 06-08 start with `USE_BROWSER_AUTH = True` in **Load Foundry Settings**.
+Keep `True` for browser sign-in without Azure CLI; use `False` to reuse `az login`
+with the configured subscription. Both use Entra ID and require the appropriate
+project permissions; neither falls back automatically. After switching, rerun
+the settings cell, then **Sign In to Foundry**, before continuing. That separate
+cell requests a token without displaying it, so authentication happens before
+agent creation. Browser sign-in must be allowed by the customer's tenant policies;
+an existing session may authenticate silently.
+
 [06_prompt_agent.ipynb](./notebooks/06_prompt_agent.ipynb) is a focused prompt-agent
-example using the generated `env/gateway.json` settings. Its **Select Upstream
-API** section sets `USE_RESPONSES_UPSTREAM = False` by default to select the
-existing Chat Completions connection (`chatModelReference`); `True` selects the
-original Responses connection (`modelReference`). It displays the selected model
-and expected APIM request URL without modifying either connection. Changing the
-flag requires creating a new agent version; clean up the previous test first.
+example using `FOUNDRY_PROJECT_ENDPOINT`, `AZURE_SUBSCRIPTION_ID` and
+`FOUNDRY_MODEL_NAME` from `env/.env`, without loading gateway configuration.
+**Select Foundry Model** accepts the project's deployment name or registered
+connected-model reference; Foundry owns any connection and routing. Configure
+currently writes the Responses connection reference to `FOUNDRY_MODEL_NAME`;
+set it to the desired Foundry model before running notebooks 06-08. Changing the
+model requires a new agent version; clean up the previous test first.
 It creates no tools or web-search capability, instructs the agent to speak like a
 pirate, and asks it to explain Azure AI Foundry. The application still makes one
-paid Foundry Responses request in either mode, while the selected connection
-controls the upstream protocol. Chat Completions agent routing is live-unverified.
+paid Foundry Responses request. Compatibility with the selected model requires
+validation in that project.
 Cleanup deletes only this notebook's test conversation and agent version. The
 notebook does not create another connection or modify the gateway.
+
+### Environment names after merging main
+
+This demo uses `FOUNDRY_ACCOUNT_NAME`, `FOUNDRY_RESOURCE_ID`, `FOUNDRY_ENDPOINT`
+and `FOUNDRY_PROJECT_*` for the consuming account/project, and
+`FOUNDRY_BACKEND_*` for the backend. Settings copied from an older checkout must
+rename `AZURE_ACCOUNT_NAME` to `FOUNDRY_ACCOUNT_NAME`, `AZURE_AI_RESOURCE_ID` to
+`FOUNDRY_RESOURCE_ID`, `AZURE_AI_ENDPOINT` to `FOUNDRY_ENDPOINT`,
+`AZURE_AI_PROJECT_*` to `FOUNDRY_PROJECT_*`, and `AZURE_BACKEND_*` to
+`FOUNDRY_BACKEND_*`. These are replacements, not fallback aliases. Do not change
+values or copy credentials into notebooks. This merge does not edit your private
+`env/.env`; see [the current contract](./env/.env.example).
+
+Notebooks 06-08 now select the model using `FOUNDRY_MODEL_NAME`, not
+`USE_RESPONSES_UPSTREAM`. For the configured Chat Completions connection, copy
+the reference from `FOUNDRY_CHAT_MODEL_NAME` into `FOUNDRY_MODEL_NAME` before
+loading settings. Configure's writer resets `FOUNDRY_MODEL_NAME` to the Responses
+connection reference, so reselect the model after rerunning it. Supply the new
+`FOUNDRY_TRACING_CONNECTION_NAME` for notebook 08, or generate it by rerunning
+Configure's deployment/readback/writer with the required permissions. Changing
+settings requires reloading the notebook configuration and creating a new agent
+version after cleaning up the previous test.
 
 ### Tool and toolbox agents
 
 [07_toolbox_agent.ipynb](./notebooks/07_toolbox_agent.ipynb) uploads the ten dummy
 town planning documents in `data/brackenford/` to a vector store and builds two
-pirate agents on the connected model: a **tool agent** with file search and code
+pirate agents on the selected Foundry model: a **tool agent** with file search and code
 interpreter attached directly, and a **toolbox agent** with the same tools served
-through a Foundry toolbox. Its **Select Upstream API** section uses the same
-`USE_RESPONSES_UPSTREAM` flag as notebook 06: `False` (default) selects the existing
-Chat Completions connection for both agents; `True` selects the original Responses
-connection. It displays the selected reference and expected upstream URL; the
-outer Foundry Responses calls stay unchanged. When switching, clean up the
-previous test and rerun setup from **Load Gateway Settings** through both agent
-creation sections before asking questions. Chat Completions tool/toolbox routing
-is live-unverified; the historical results below do not validate that mode.
-A separate cell selects which agent answers the sample
-questions, and a failure-rate cell runs each agent 20 times. Run results: the tool
+through a Foundry toolbox. Like notebook 06, it reads Foundry settings from
+`env/.env` and uses `FOUNDRY_MODEL_NAME` for both agents, without gateway
+configuration. Foundry Responses calls stay unchanged. When switching models,
+clean up the previous test and rerun from **Load Foundry Settings** through both
+agent creation sections before asking questions. Historical results below do
+not validate other models or connections.
+After defining **First Question** and running **Create Conversations**,
+separate **Ask the Tool Agent** and **Ask the Toolbox Agent** cells explicitly
+ask that one question, printing their target and using independent conversation
+histories. Either example can run first; there is no agent-selection flag.
+The later **Optional: More Questions** section holds the other nine questions in
+one list, with separate tool-agent and toolbox-agent loops. Skip it for the first
+test; each optional loop makes nine additional paid requests.
+The separate failure-rate comparison still runs each agent 20 times. Run results: the tool
 agent and a no-tool agent failed 0 of 20; the toolbox agent failed 7 of 20 with
 intermittent `InternalServerError` (HTTP 500), so the toolbox preview is the
 suspected cause, not the gateway or model. The notebook makes paid Responses
-requests and deletes its agents, toolbox, vector store and conversation at the end.
+requests and deletes its agents, toolbox, vector store and both conversations at the end.
 
 `gateway.bicep` creates the `byom01-tracing` project connection to the demo
 Application Insights (managed identity, because local auth is disabled), so agent
@@ -602,14 +655,12 @@ Services data-plane permissions on the account (for example **Cognitive Services
 User**, and **Cognitive Services Speech User** for Speech); project access alone
 does not grant these. The notebook does not grant roles.
 
-**Document Intelligence is key-only on this multi-service route.** It retrieves
-the account key with the management SDK using Entra, requiring
-`Microsoft.CognitiveServices/accounts/listKeys/action`, then runs `prebuilt-read`
-with that key. It is blocked on the current tenant's key-disabled deployment.
-Run the other examples independently. Successful Document Intelligence analysis
-requires an already policy-compatible key-enabled account; the notebook does
-not enable keys, bypass policy, create a separate resource, or attempt an Entra
-analysis fallback. Keys are not printed, saved, or added to configuration.
+**Document Intelligence is key-only on this multi-service route.** Configure
+`FOUNDRY_API_KEY` with the account's native key to run `prebuilt-read`.
+**If key authentication is disabled on your account, you cannot run this example,
+even with a key configured.** This includes this demo's key-disabled deployment.
+Run the other examples independently.
+Keys are never printed or persisted by the example.
 
 See the [tools verification record](../../specs/008-byom-foundry-tools/tasks.md)
 for recorded checks and live acceptance status.

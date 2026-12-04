@@ -24,13 +24,21 @@ Application Insights, APIM gateway and connected model.
 - **Infra first:** tracing is defined in Bicep. The connection uses
   `authType: ProjectManagedIdentity` and needs the
   `ApplicationInsightsConnectionString` metadata property; `AAD` is rejected.
-- **Happy path:** questions go to the tool agent by default; the toolbox agent is
-  selected by setting `active_agent`. No retry wrappers.
+- **Happy path:** define the first question, create two conversations, then use
+  separate explicit single-request tool-agent and toolbox-agent examples. Keep
+  the other nine questions in a later optional list with explicit loops. No
+  selection flag or retry wrappers.
 - **Validation:** the notebook is run by the user. Failure rates and Application
   Insights spans (`AppDependencies`, `AppRoleName == 'responsesapi'`) were used to
   isolate the cause.
 
 ## Follow-ups
+
+For the approved explicit-invocation cleanup, adapt only notebook 07's question
+sections/cleanup and related README. Reuse agent/tool definitions, authentication,
+existing SDK request shape, saved outputs and comparison cells unchanged.
+Verify both loop orders with mocked clients, exact agent/conversation routing,
+question preservation and cleanup; no new dependencies or live calls.
 
 - Restore the APIM logger and diagnostics in `gateway.bicep` when the platform
   regression is fixed.
