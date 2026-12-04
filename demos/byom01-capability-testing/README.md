@@ -710,10 +710,11 @@ An empty value permits project and Search managed-identity calls, not direct use
 DefaultAzureCredential must select the authorized identity; environment or
 service-principal credentials may select a different caller.
 
-Deployment's **Write env/.env** overwrites the base file. Preserve your user-ID
-setting before rerunning that step, then rerun Configure. Configure's
-**Write Gateway Settings** updates URL/model/scope fields while preserving keys
-and unrelated settings.
+Deployment's **Write env/.env** updates generated deployment values while
+preserving unrelated settings, keys and comments, including
+`APIM_ALLOWED_USER_OBJECT_ID`. Rerun Configure after deployment settings change.
+Configure's **Write Gateway Settings** updates generated endpoint, model, scope,
+workspace and tracing-connection fields while preserving keys and unrelated settings.
 
 **Verification**
 
