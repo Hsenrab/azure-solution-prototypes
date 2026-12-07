@@ -41,6 +41,20 @@ After explicit live approval, run the notebook against the existing configured p
 
 None.
 
+## Approved teaching examples extension (2026-12-07)
+
+- Adapt only `demos/byom01-capability-testing/notebooks/10_foundry_evaluation.ipynb`
+  and these existing feature artifacts. Reuse its evaluation, SDK inline-data
+  types, judge, polling and cleanup unchanged; no new dependencies or resources.
+- Add one optional code cell and explanatory markdown before cleanup. Submit
+  five clear and five deliberately incoherent prewritten answers, then display
+  the input, expected behavior, actual score/pass/fail, evaluator details and summary.
+- Preserve generated gateway settings, subscription targeting, authentication,
+  networking, original run, working outputs and canonical setup/destroy flows.
+- Validate syntax and request/result handling offline using installed SDK types
+  and a mocked client, including reversed results, missing scores and failed runs.
+  Do not execute paid judge inference or claim intended failures were observed.
+
 ## Approved recurring extension
 
 | Source path | Decision | Rationale |
