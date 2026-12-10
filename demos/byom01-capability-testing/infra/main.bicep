@@ -78,6 +78,7 @@ resource search 'Microsoft.Search/searchServices@2026-11-01' = {
     replicaCount: 1
     partitionCount: 1
     hostingMode: 'Default'
+    semanticSearch: 'free'
     publicNetworkAccess: 'Enabled'
     authOptions: {
       aadOrApiKey: {

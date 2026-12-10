@@ -98,6 +98,22 @@ fresh-kernel acceptance remains pending T006.
 
 T017 and T018 are independent; T019 follows both. Live acceptance remains T006.
 
+## Approved semantic configuration addition
+
+- [x] T020 Add the default title/chunk semantic configuration in `demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb`; preserve baseline, fields, vectors and queries.
+- [x] T021 Update `demos/byom01-capability-testing/README.md` and `metadata.json` with index-only scope, existing-index update steps and separate service-ranker prerequisite/cost.
+- [x] T022 Verify the actual definition's SDK serialization, unchanged base fields/vectors and notebook syntax offline, then run `git diff --check`; no live operations or output stripping.
+
+T021 and T022 follow T020. Live acceptance remains separate under T006.
+
+Semantic configuration evidence: actual notebook index assignments executed
+offline against the installed SDK serialized the exact default/title/content
+mapping. Removing the new semantic property yielded the unchanged base index
+definition, including all fields and vector settings. All notebook code compiled,
+metadata parsed, the built-in notebook summary parsed the structure, and
+`git diff --check` passed. No Azure operations or output stripping occurred;
+service-level semantic ranking and knowledge-base retrieval remain unverified.
+
 Portability evidence: the initial direct principal-based assignment name failed
 BCP120. Moving the grant to the same module-parameter pattern as backend access
 resolved it; the built-in parent-template compilation succeeded with empty

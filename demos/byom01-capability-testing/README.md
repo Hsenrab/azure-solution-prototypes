@@ -51,7 +51,7 @@ consumer behavior. The backend includes `byom01-backend-project` (with the defau
 demo ID) for Foundry portal navigation. GPT-5.4 remains an account-level deployment;
 the backend project does not change the gateway route or host another model.
 
-**Out of scope**: RAG answer generation, knowledge bases, Foundry IQ connections,
+**Out of scope**: RAG answer generation, Foundry IQ connections,
 Foundry IQ agent tools, streaming tests, failover, and load testing.
 Notebook 12 adds Blob ingestion and vector retrieval, not an answering LLM.
 Notebook 10 includes a one-off connected-model evaluation (preview).
@@ -119,12 +119,75 @@ deploying. This is a prototype, not a production availability configuration.
 | [12_search_integrated_vectorization.ipynb](./notebooks/12_search_integrated_vectorization.ipynb) | Configure, index and query the baseline pipeline through the configured shared APIM |
 | [13_search_enrichment.ipynb](./notebooks/13_search_enrichment.ipynb) | Configure, index and query with native NER and indexing-time LLM summaries through existing APIM Chat Completions |
 | [14_configure_function.ipynb](./notebooks/14_configure_function.ipynb) | Independently deploy and publish a small MCP Function and verify its synthetic contact-directory tool; no APIM dependency |
-| [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Index and query the education documents directly through Foundry |
-| [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Run the same Search experiment through Premium classic APIM |
-| [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Run the same Search experiment through Premium v2 APIM |
+| [14b_create_support_index.ipynb](./notebooks/14b_create_support_index.ipynb) | Create a small text-only fictional support-directory index for notebook 15 |
+| [15_search_mcp_knowledge.ipynb](./notebooks/15_search_mcp_knowledge.ipynb) | Query the indexes from notebooks 13 and 14b with minimal reasoning [PREVIEW] |
+| [17_prompt_agent_tools.ipynb](./notebooks/17_prompt_agent_tools.ipynb) | Attach notebook 14's MCP Function and the GOV.UK bank-holidays API to a prompt agent |
+| [experiment_search_without_apim.ipynb](./notebooks/experiment_search_without_apim.ipynb) | Display direct endpoints and test a knowledge base with the backend Foundry model [PREVIEW] |
+| [experiment_search_premium_classic.ipynb](./notebooks/experiment_search_premium_classic.ipynb) | Create embeddings and Chat Completions endpoints on Premium classic APIM |
+| [experiment_search_premium_v2.ipynb](./notebooks/experiment_search_premium_v2.ipynb) | Create Premium v2 endpoints, a knowledge base, and test retrieval [PREVIEW] |
 | [X_remove_responses.ipynb](./notebooks/X_remove_responses.ipynb) | Temporarily remove or restore only the existing APIM Responses operation |
 | [X_destroy_backend.ipynb](./notebooks/X_destroy_backend.ipynb) | Separately review and explicitly delete the backend resource group, then purge and verify its exact Foundry account |
 | [X_destroy.ipynb](./notebooks/X_destroy.ipynb) | Standard resource deletion and Cognitive Services purge |
+
+### Prompt agent with MCP and OpenAPI
+
+[Notebook 17](./notebooks/17_prompt_agent_tools.ipynb) reuses the project and
+model from notebook 06 and the deployed Function from notebook 14. It creates a
+prompt agent with the fictional contact-directory MCP tool and an OpenAPI tool
+for the public [GOV.UK bank-holidays API](https://www.api.gov.uk/gds/bank-holidays/).
+Bank holidays are not school-term dates. The public API receives no private data
+in this example.
+
+The user needs Foundry agent and project-connection permissions and access to
+the Function's MCP system key. The key is passed through a secure Bicep
+parameter to a Foundry project connection, not printed or saved locally. People
+with access to project connections may access shared credentials. The example
+uses the read-only MCP tool without approval prompts. Model inference and
+Function execution can incur charges.
+
+Two live runs on 10 December 2026 returned the synthetic transport contact and
+a bank holiday through their respective tools. The second run verified deletion
+of its conversation, agent version, connections and deployment record. Other
+models, projects and network configurations remain unverified. Keep the local
+ownership journal until the notebook's cleanup succeeds.
+
+### Optional knowledge-base application registration
+
+[Knowledge-base identity Bicep](./infra/knowledge-base-identity/main.bicep)
+creates a single-tenant Entra application and its service principal. Its
+`applicationId` output is the bare application ID intended for a Search
+`managedIdentityAudience`; it is not Search's managed identity. The template
+requests v2 access tokens, creates no credentials or role assignments, and does
+not itself change APIM or create a knowledge base. The Premium experiment
+gateway templates use this ID for their chat audience. Token issuance and the
+complete connection remain unverified.
+
+Run this optional deployment only when authorized, from the repository root.
+It requires Bicep 0.36.1 or later, access to the Microsoft Graph Bicep extension,
+Azure deployment permissions, and the required Graph and Entra permissions to
+create applications and service principals. The documented least-privileged
+delegated Graph permission for both resources is `Application.ReadWrite.All`;
+tenant consent and user permissions also apply. See the [Graph Bicep
+quickstart](https://learn.microsoft.com/graph/templates/bicep/quickstart-create-bicep-interactive-mode)
+and [application permissions reference](https://learn.microsoft.com/graph/templates/bicep/reference/applications?view=graph-bicep-1.0).
+Use a unique name not already owned by another application; reuse it for
+redeployments. Explicitly select a subscription in the intended tenant:
+
+```powershell
+az deployment group create --subscription "<subscription-id>" --resource-group "<demo-resource-group>" --template-file ".\demos\byom01-capability-testing\infra\knowledge-base-identity\main.bicep" --parameters applicationUniqueName="<tenant-unique-name>"
+```
+
+Save the nonsecret `applicationId` and `applicationObjectId` outputs. Set
+`SEARCH_PLANNING_APP_ID` to `applicationId` in the notebook kernel's environment
+or in `env/.env` before deploying either Premium gateway; a process environment
+value takes precedence. Rerun the identity deployment if it was created before
+the template requested v2 access tokens. The application is a tenant resource,
+not part of the resource group: deleting the
+group or running the destroy notebook does not remove it. When it is no longer
+needed, verify its object ID and ownership, then explicitly delete that
+application registration using the Entra admin center or
+`az ad app delete --id "<application-object-id>"`. Deletion is separate from
+this demo's Azure resource cleanup and can leave the application soft-deleted.
 
 ### Independent MCP Function configuration
 
@@ -206,6 +269,26 @@ by the standard destroy journey when that group is intentionally deleted. Never
 use group deletion to remove a Function hosted with unrelated pre-existing
 resources. Live deployment/publishing and cleanup acceptance have not been
 independently verified; the successful user-run MCP check does not establish them.
+
+### Knowledge base with Search index [PREVIEW]
+
+[Notebook 14b](./notebooks/14b_create_support_index.ipynb) creates a text-only
+index with fictional transport-desk contact details. It uses no chat model,
+embeddings or APIM. It creates the fixed `byom01-support-directory` index once;
+an existing index with that name is not overwritten. Index creation requires
+Search Service Contributor, and uploading records requires Search Index Data
+Contributor.
+
+[Notebook 15](./notebooks/15_search_mcp_knowledge.ipynb) uses the populated
+indexes from notebooks 13 and 14b in a model-free knowledge base with minimal
+reasoning. The result is extractive, not a synthesized answer. The user needs
+Search Service Contributor and Search Index Data Reader; semantic ranker must
+be enabled. The notebook requires a reference from each index and no model
+planning activity. Cleanup removes only its owned knowledge objects, retaining
+both indexes; a separate optional cleanup handles the previous MCP version.
+
+Semantic ranking and embeddings can incur charges. The index's configured
+vectorizer may call shared APIM for query embeddings. The new index and two-source retrieval are live-unverified.
 
 The [Foundry Tools walkthrough](./notebooks/demo-foundry-tools.ipynb) keeps steps
 1–4 non-LLM. **Step 5 — ANSWER** uses the existing APIM Chat Completions route:
@@ -337,9 +420,19 @@ experiment evidence only.
 Check Quota** and **Deploy Search Foundation**, then **Write env/.env**.
 The [foundation template](./infra/search-foundation.bicep) adds matching embeddings
 in the existing UK South/Sweden Central accounts and authenticated Blob Storage;
+it also grants the deploying user Search Index Data Contributor on the Search
+service for document uploads. This grants access to data across all its indexes.
 [main.bicep](./infra/main.bicep) defines Search identity/Entra access.
 No Premium service is provisioned in the shared deployment notebook.
 Rerun setup's dependency-installation step after updating the repository.
+
+If that user already has a separately created Search Index Data Contributor
+assignment at the same Search service scope, the foundation deployment can fail
+with `RoleAssignmentExists`: Azure assigns role assignments unique names, and
+the template uses a deterministic name. After confirming the exact existing
+assignment, remove only that assignment before redeploying the foundation so
+Bicep can recreate it. This temporarily removes that assignment's permissions;
+do not remove unrelated or inherited assignments.
 
 ### Indexing-time entities and summaries
 
@@ -349,6 +442,15 @@ It adds native NER for people, organizations and locations, plus a short English
 summary per chunk using the native GenAI Prompt skill. The index stores these
 alongside the original passages; summaries do not replace the embedded text.
 The predominantly English corpus uses English NER defaults.
+
+The enriched index also defines `education-semantic` as its default semantic
+configuration, using `title` for the title and original `chunk` text for content.
+This prepares the index for a knowledge source without changing existing queries
+or embeddings. For an existing index, rerun **Define Enrichment Skills** and
+**Configure Enriched Search** after loading configuration; no document upload or
+indexer run is needed just to add this setting. Semantic queries separately
+require service-level semantic ranker enablement and can incur charges; notebook
+13 does not enable the service feature or issue semantic queries.
 
 **Rerun [02_configure.ipynb](./notebooks/02_configure.ipynb) after updating.**
 [gateway.bicep](./infra/gateway.bicep) adds Search's managed identity to the existing
@@ -399,45 +501,75 @@ notebook 11 to recreate the grant with the new name. NER billing access can be
 interrupted during this replacement; do not remove unrelated grants. The
 notebooks do not perform this migration automatically.
 
-Open the relevant experiment notebook from the table above. The standalone
-`experiment_search_*` notebooks retain their route-specific configuration;
-the shared-gateway notebooks use notebook 11's gateway settings and configure
-their own pipelines.
-For the no-APIM comparison, all ten
-[synthetic education-support files](./data/education-support/) must contribute
-chunks, vectors must be nonempty, and all three fixed text queries must retrieve
-their expected source within the top three. Inspect passages too. Search performs
-both indexing-time and query-time embeddings; no local-vector or keyword fallback
-is used.
+The standalone `experiment_search_*` notebooks display direct Foundry endpoints
+or deploy experiment-owned APIM gateways with embeddings and Chat Completions
+endpoints. The direct and Premium v2 experiments also create separate knowledge
+bases and test retrieval [PREVIEW]; Premium classic remains endpoint-only. None
+uploads documents or creates an index. Existing saved results are not overwritten.
+Notebook 13 remains the separate enrichment and indexing journey.
 
 | Test | Route | Interpretation |
 |---|---|---|
-| Search without APIM | Search -> consuming Foundry embedding deployment | Direct comparison without APIM |
-| Premium classic | Search -> new Premium classic APIM -> backend Foundry | Explicitly outside the documented Search/APIM tier boundary |
-| Premium v2 | Search -> new Premium v2 APIM -> backend Foundry | Documented gateway route; still needs measured success |
+| Without APIM | Search -> backend Foundry directly | Displays endpoints and tests knowledge-base retrieval; live-unverified |
+| Premium classic | Search -> Premium classic APIM -> backend Foundry | Explicitly outside the documented Search/APIM tier boundary |
+| Premium v2 | Search -> Premium v2 APIM -> backend Foundry | Documented gateway tier; knowledge-base retrieval is live-unverified |
 
 See [Search/APIM support](https://learn.microsoft.com/en-us/azure/search/search-how-to-configure-azure-openai-api-management)
-for the gateway support boundary. Failures preserve original details and dependent
-stages remain not-run. Premium classic failure does not block Premium v2. The no-APIM test is
-not a prerequisite for the gateway tests. Same corpus, model/version/
-dimensions, chunking and queries are used throughout; identical rankings are not
-required.
+for the gateway support boundary. The Premium gateway endpoints check Search's
+managed identity. Embeddings accepts the Cognitive Services audience; Chat
+Completions accepts the configured application ID as the knowledge-base
+audience and no longer accepts the enrichment audience. Endpoint deployment is
+not evidence that inference or knowledge-base retrieval works.
 
-The user needs **Search Service Contributor**, workspace query access, and appropriate ARM
-deployment, backend role-assignment, APIM delete/purge rights.
-The foundation assigns **Storage Blob Data Contributor** on the experiment
-container and **Search Index Data Reader** on the Search service to the signed-in
-Azure CLI user; the experiment notebook must use that same identity. These roles
-do not provide network access.
-Search uses its system identity for Blob/direct embeddings; APIM validates the
-selected caller and uses its own identity for backend embeddings. No shared keys
-or broad automatic user grants are added. Keep the generated subscription and
-regions; quota, policy or capacity failures do not trigger fallback.
+For the Premium v2 knowledge base, first run notebook 13 to populate the
+`byom01-embedding-existing-apim-enrichment` index and its
+`education-semantic` configuration. The Search service must have semantic
+ranker enabled. Deploy the application registration and updated Premium v2
+gateway, and supply `SEARCH_PLANNING_APP_ID` as described above. The signed-in
+user needs Search Service Contributor to create the knowledge source and base,
+and Search Index Data Reader to retrieve. The [preview compatible-model
+connection](https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base#use-an-openai-compatible-model-preview)
+uses the Search system-assigned identity, the app ID as audience and the
+gateway's Chat Completions URL.
+
+The **Create Knowledge Source** and **Create Knowledge Base** sections create
+the owned source and knowledge base. In both notebooks, **Use Knowledge Base
+Without Model Planning** sends the same question as a semantic intent with
+minimal reasoning, returning extractive content without calling the configured
+chat model. This comparison is live-unverified and semantic ranking can incur
+charges. **Use Knowledge Base** asks the question with low reasoning and requires
+model-planning activity and a reference from that source. It returns extractive
+content rather than a synthesized answer. Check sanitized APIM telemetry to
+confirm the gateway operation and backend: retrieval activity alone is not
+gateway evidence. Model usage and semantic ranking can incur charges.
+
+The separate ignored `outputs/search-knowledge-premium-v2.json` journal records
+the exact owned objects for retries and **Clean Up Knowledge Base**. Keep it
+until cleanup succeeds. Cleanup leaves the existing index and application
+registration untouched. The earlier optional cleanup section remains for
+objects recorded by previous versions. Live creation, retrieval and cleanup
+have not been validated.
+
+The direct experiment copies the same source, question, retrieval and cleanup
+flow but connects Search directly to the existing backend model, without the
+gateway or application registration. It requires the Search managed identity's
+**Cognitive Services OpenAI User** role on the backend account, defined by the
+shared foundation Bicep; deploy the updated foundation if that grant is not
+already present. It records separate objects in
+`outputs/search-knowledge-without-apim.json`. Keep that journal until its
+**Clean Up Knowledge Base** step succeeds. Retrieval incurs model and semantic
+ranking charges; live creation, retrieval and cleanup are unverified.
+
+The user needs appropriate ARM deployment, backend role-assignment and APIM
+delete/purge rights. APIM validates the Search managed identity and uses its own
+identity for backend access. No shared keys are enabled. Keep the generated
+subscription and regions; quota, policy or capacity failures do not trigger
+fallback.
 
 Running the deployment step in a Premium notebook creates a chargeable gateway.
 **Each gateway has ongoing capacity charges even when idle. Closing the notebook
-is not cleanup.** Indexing, query embeddings, Blob Storage and telemetry also
-incur charges. Gateway creation can take a long time.
+is not cleanup.** Gateway creation can take a long time. Other existing demo
+resources can also incur charges.
 
 Each Premium notebook records ownership and its exact target in a separate
 ignored `env/search-experiment-premium-classic.json` or
@@ -446,14 +578,10 @@ Do not remove the manifest while its resources remain. Reruns resume only
 matching ownership-tagged services; they never adopt a pre-existing service
 just because its name matches.
 
-**Check Gateway Evidence** queries resource-specific `ApiManagementGatewayLogs`
-with exact service/API/backend and serial stage windows, without logging request/
-response bodies or credential headers. Both successful backend stages are needed
-to verify a gateway route. Delayed logs remain pending; recheck logs without
-repeating inference. This does not restore the unrelated broken App Insights
-logger. **Review Results** displays that experiment's outcome. Results start
-fresh for each run; each stage writes to its own ignored
-`outputs/search-experiment-<route>.json`, overwriting that route's previous result.
+If an earlier version of an experiment created a knowledge base, its optional
+**Clean Up Previously Created Knowledge Objects** section uses the existing
+ownership journal to remove only that knowledge base and source. Run it before
+gateway cleanup when needed.
 
 At the end of each Premium notebook, run **Delete Gateway**, **Purge Deleted
 Gateway**, then **Verify Gateway Cleanup**. Each reloads its persisted target

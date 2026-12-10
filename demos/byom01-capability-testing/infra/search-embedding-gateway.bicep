@@ -12,6 +12,9 @@ param backendResourceGroup string
 param backendAccountName string
 param backendOpenAIEndpoint string
 param backendDeploymentName string
+param backendChatDeploymentName string
+@minLength(1)
+param planningApplicationId string
 param workspaceResourceId string
 param publisherEmail string = 'admin@example.com'
 param publisherName string = 'Prototype Team'
@@ -63,6 +66,18 @@ module embeddingApi 'search-embedding-api.bicep' = {
   dependsOn: [backendAccess]
 }
 
+module chatApi 'search-planning-api.bicep' = {
+  name: 'byom01-${uniqueString(apim.id)}-chat-api'
+  params: {
+    apimName: apim.name
+    callerPrincipalId: search.identity.principalId
+    audience: planningApplicationId
+    backendOpenAIEndpoint: backendOpenAIEndpoint
+    backendDeploymentName: backendChatDeploymentName
+  }
+  dependsOn: [embeddingApi]
+}
+
 output serviceId string = apim.id
 output gatewayUrl string = apim.properties.gatewayUrl
 output backendRoleAssignmentId string = backendAccess.outputs.roleAssignmentId
@@ -73,3 +88,5 @@ output backendResourceId string = backendAccess.outputs.backendResourceId
 output backendUrl string = embeddingApi.outputs.backendUrl
 output apimPrincipalId string = apim.identity.principalId
 output searchPrincipalId string = search.identity.principalId
+output embeddingUri string = '${apim.properties.gatewayUrl}/openai/deployments/${backendDeploymentName}/embeddings?api-version=2023-05-15'
+output chatUri string = chatApi.outputs.modelUri
