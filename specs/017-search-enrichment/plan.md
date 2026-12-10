@@ -4,6 +4,116 @@
 
 ## Summary
 
+### Approved native GPT-5 token-parameter trial (2026-12-10)
+
+Adapt only **Define Enrichment Skills** in
+`demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb`: import the
+existing SDK's `ChatCompletionExtraParametersBehavior`, omit explicit legacy
+`max_tokens`, add `extra_parameters={'max_completion_tokens': 1024}` and set
+`PASS_THROUGH`. Preserve temperature 1.0 and all other skill/index/credential
+settings. Adapt notebook guidance and `demos/byom01-capability-testing/README.md`;
+reuse the shared helper, infra, `.env`, metadata and other notebooks unchanged.
+This changes a model-request definition, not platform/auth behavior.
+
+Evidence: [native skill extension contract](https://learn.microsoft.com/en-us/python/api/azure-search-documents/azure.search.documents.indexes.models.chatcompletionskill?view=azure-python)
+and Microsoft's preview-scoped
+[gateway skill serialization test](https://github.com/Azure/azure-sdk-for-net/blob/ae14b0293c55e704577ff8038b94ca59a01b3cbb/sdk/search/Azure.Search.Documents/tests/Models/ModelSerializationMockTests.cs).
+Neither proves stable Search-service forwarding; documented service defaults
+remain a live-validation question. Do not treat direct gateway success as native
+skill success or modify gateway policy as part of this bounded trial.
+
+Validate actual notebook construction and supplied-skillset configuration
+forwarding with synthetic credentials/mocked clients. Require no legacy
+`maxTokens` in the serialized summary, exact model-specific parameter/behavior,
+and unchanged index, other skills, summary URI/model/prompts/auth/projections.
+Check notebook JSON/Python, output/result secrecy and whitespace. No new scripts,
+dependencies, secret reads, real result-file writes, output stripping or Azure
+operations. Native indexing acceptance remains pending under T006.
+
+### Approved opt-in gateway checks and APIM summary model (2026-12-09)
+
+| Source | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb` | Adapt | Default `RUN_GATEWAY_CHECKS = False` in **Load Configuration**, announce checks disabled and initialize routing as `not-run`. Guard the evidence imports/settings/queries behind this flag; disabled execution saves an explicit `not-run` reason. Enabled checks preserve existing strict behavior. Use required `APIM_MODEL_NAME` for `summaryModel`. |
+| `demos/byom01-capability-testing/notebooks/05_direct_api.ipynb`, `05b_direct_api.ipynb`, `02_configure.ipynb` | Reuse unchanged as sources | Existing APIM model-name/alias contract and producer; do not infer a backend deployment or use Foundry connection references. |
+| `demos/byom01-capability-testing/README.md`, `env/.env.example` | Adapt | Describe opt-in evidence and the existing model variable's summary use. |
+| Shared helper, infra, metadata, other notebooks and local `.env` | Reuse unchanged | Consumer-side prerequisite/workflow fix only; no endpoint, credential, service or platform change. |
+
+Offline checks execute actual load/results/definition/evidence source without
+backend deployment or telemetry settings. Verify default-off checks do not load
+log settings/import the log client/query logs and persist `not-run`; the summary
+SDK definition must contain the supplied APIM alias. Verify key/identity flows,
+missing/empty APIM-model failures, process overrides, enabled missing-evidence
+failures, strict KQL filters and verified/pending results with mocked clients.
+Check notebook JSON/Python and whitespace; preserve outputs and existing catches.
+No real secrets, live operations, result-file writes, new scripts or dependencies.
+T006 still requires explicitly enabling checks to establish routing evidence.
+
+### Approved unused-environment cleanup (2026-12-09)
+
+Adapt `demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb`:
+remove subscription and model-version requirements, remove the subscription
+print and read model version as optional result metadata (`not recorded` for
+absent/empty). Reuse its settings precedence, runtime checks, credential
+selections, Search definitions and gateway-evidence logic unchanged. Preserve
+the shared Configuration schema and existing outputs; no local `.env` edits.
+Update notebook guidance and `demos/byom01-capability-testing/README.md`.
+Validate actual load/results and SDK definitions offline without a subscription
+for absent/empty/present model versions, process precedence and retained runtime
+requirements. Check notebook JSON/Python and whitespace; no live operations,
+new scripts, dependencies, infrastructure or other-notebook changes.
+
+### Approved gateway-evidence settings separation (2026-12-09)
+
+Adapt `demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb`:
+move the backend OpenAI endpoint, APIM resource ID, workspace GUID and embedding/
+summary API/operation IDs from initial validation/results into **Check Gateway
+Evidence**. Reread dotenv/process settings there so users can supply telemetry
+details and rerun evidence without another inference call. Missing settings fail
+before constructing the log client; routing remains pending, never implicitly
+verified. Keep existing KQL filters, stage checks and evidence metadata names.
+Reuse pipeline definitions, runtime prerequisites, credentials, shared helper,
+infra, metadata and canonical notebooks unchanged; update notebook guidance
+and `demos/byom01-capability-testing/README.md`.
+
+Offline validation: execute the actual load/results source with synthetic runtime
+settings and no telemetry; confirm runtime requirements still fail when missing.
+Execute the evidence source with missing settings and mocked log queries; verify
+explicit failures, environment refresh/precedence, unchanged backend/route filters
+and verified-versus-pending outcomes. Check notebook JSON/Python and whitespace.
+No live Azure operations, secret reads, result-file writes or new test tooling.
+
+### Approved optional NER billing key (2026-12-09)
+
+| Source | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb` | Adapt | Read existing `FOUNDRY_API_KEY`; choose subdomain-based `AIServicesAccountKey` when nonempty, otherwise keep `AIServicesAccountIdentity`. Announce method; preserve non-secret previews and separate model/client credentials. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md` | Adapt | Document native AIServices key/account matching, empty-key identity behavior, reconfiguration and log-reader requirement. |
+| `demos/byom01-capability-testing/infra/main.bicep`, `infra/search-enrichment.bicep`, shared helper, metadata and setup/destroy notebooks | Reuse unchanged | Consumer is AIServices; user confirmed existing account permits keys. No infrastructure/auth setting changes. Keep keyless role assignment available for the empty-key path. |
+
+Microsoft Learn's billing attachment documentation supports subdomain-based
+`AIServicesByKey`; installed SDK serialization was verified with synthetic data.
+Check actual notebook construction for absent/empty/key paths, serialized billing
+type/key/subdomain, unchanged NER/model definitions and secret-free output/results.
+No real key validation or Azure calls; live acceptance remains T006.
+
+### Approved authentication alignment (2026-12-09)
+
+| Source | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb` | Reuse unchanged as source | Copy its key/identity selections and method announcements into notebook 13. Add a separate summary key from `APIM_API_KEY`. |
+| `demos/byom01-capability-testing/notebooks/13_search_enrichment.ipynb` | Adapt | Use the selected Search credential for all Search operations and inspection; selected Blob credential for uploads and its connection for indexing; embedding key in both builders and APIM key in ChatCompletionSkill. Display only non-secret definition metadata. |
+| `demos/byom01-capability-testing/app/search_experiments.py`, infra, metadata and setup/destroy notebooks | Reuse unchanged | Shared builders/configure already support these credentials. Preserve NER billing identity, log-reader Entra, platform constraints, services and journey. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md` | Adapt | Extend optional-key documentation to 13, including summary key and remaining identity/telemetry requirements. |
+
+Preserve process-over-dotenv precedence, required telemetry settings, separate
+results and original-text embeddings. Validate notebook syntax and execute
+credential selection, skill construction, uploads/configuration and Search
+inspection with synthetic settings and mocked clients only. Inspect actual SDK
+serialization for embedding/vectorizer/summary keys and unchanged keyless NER
+billing; captured preview/output and result JSON must contain no secrets.
+No real secrets, live Azure operations, output stripping or new test tooling.
+
 Use notebook 11 for shared gateway access, notebook 12 for baseline configuration/run,
 and notebook 13 for NER and GenAI Prompt summary configuration/run. Keep the existing vector
 representation, queries and pipeline names.

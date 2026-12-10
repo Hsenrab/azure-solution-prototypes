@@ -37,6 +37,54 @@ Preserve ownership validation and do not purge records as part of deployment.
 
 ## Summary
 
+### Approved optional embedding key (2026-12-09)
+
+| Source | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/app/search_experiments.py` | Adapt | Add an optional keyword to index/skillset builders and `configure`; forward it to SDK `api_key` for both embedding definitions. Keep credentials outside the result-serialized `Configuration` dataclass. |
+| `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb` | Adapt | Consume `EMBEDDING_API_KEY`, announce key versus Search managed identity, and pass it only into configuration. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md` | Adapt | Document the separate optional secret, native `api-key` header and reconfiguration after rotation. |
+| `demos/byom01-capability-testing/infra/search-embedding-api.bicep`, other infra, metadata and setup/destroy notebooks | Reuse unchanged | Existing external gateway accepts keys per user confirmation; do not modify the Bicep gateway's identity path or live resources. No service/journey change. |
+
+Microsoft Learn's Azure OpenAI embedding skill documentation confirms `apiKey`
+supersedes identity and is sent as `api-key`. Use the same SDK option on the
+query vectorizer. Offline verification must inspect actual SDK-serialized index
+and skillset definitions for absent/empty/key paths, mock `configure` forwarding,
+and verify announcements/result JSON do not contain the synthetic key.
+Check notebook syntax, Pylance diagnostics and saved call signatures. No real
+secrets or live Azure operations are required for these checks.
+
+### Approved optional Search admin key (2026-12-09)
+
+| Source | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/infra/main.bicep` | Reuse unchanged | Already declares `aadOrApiKey`; user confirms the existing service permits API keys. |
+| `demos/byom01-capability-testing/app/search_experiments.py` | Adapt | Widen the four Search credential annotations to include SDK `AzureKeyCredential`; retain existing SDK calls. |
+| `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb` | Adapt | Select `AZURE_SEARCH_API_KEY` when nonempty, otherwise Entra; pass a separate Search credential to all four shared Search operations, leaving Blob unchanged. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md` | Adapt | Document admin-key requirement, method announcement and restart instructions. |
+| `demos/byom01-capability-testing/metadata.json`, setup/destroy notebooks | Reuse unchanged | Same services and journey; no dependency or platform changes. |
+
+Verify absent/empty/key paths with synthetic credentials and mocked SDK clients;
+check both keys remain isolated, all Search call sites use the selected credential,
+and results/output omit keys. Validate notebook syntax and Pylance helper
+diagnostics. Live verification remains user-operated; no credential reads.
+
+### Approved optional Blob account key (2026-12-09)
+
+| Source | Decision | Necessary delta |
+|---|---|---|
+| `demos/byom01-capability-testing/infra/search-foundation.bicep` | Reuse unchanged | Preserve `allowSharedKeyAccess: false`; user confirmed the existing external account permits keys. No infrastructure or live changes. |
+| `demos/byom01-capability-testing/app/search_experiments.py` | Adapt | Add an optional keyword-only Blob connection string to `configure`; retain the managed-identity resource connection when absent. Never copy it into results. |
+| `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb` | Adapt | Select a configured account key or DefaultAzureCredential for Blob uploads and pass the same selection to the indexer. Keep Search/APIM authentication unchanged and announce the Blob method. |
+| `demos/byom01-capability-testing/env/.env.example`, `README.md` | Adapt | Document the optional local secret, precedence and existing-account-only constraint. |
+| `demos/byom01-capability-testing/metadata.json`, setup/destroy notebooks | Reuse unchanged | No new service, dependency or notebook journey. |
+
+Use the existing storage resource ID for its account name and endpoint for Blob
+requests. Preserve environment-over-dotenv precedence. Verify syntax, Pylance
+diagnostics/call compatibility, and both paths with mocked SDK clients and
+synthetic credentials, including no credential leakage into results. No new test
+framework, live Azure operations or output stripping is required.
+
 ### Approved existing-gateway delta (2026-11-30; runtime now notebook 12)
 
 | Source | Decision | Necessary delta |

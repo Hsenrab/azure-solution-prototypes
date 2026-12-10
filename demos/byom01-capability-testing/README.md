@@ -312,9 +312,80 @@ see [the environment contract](./env/.env.example). Existing services alone do n
 call the gateway or use keyless NER billing. Shared chat authorization/policy stays
 in notebook 02. Rerun gateway setup only when that configuration needs updating.
 
+For notebooks 12/13, an existing storage account that permits Shared Key access
+can use `SEARCH_STORAGE_ACCOUNT_KEY` from the local `env/.env` or process environment.
+A nonempty key is used for both document uploads and the Search indexer's Blob
+connection; empty or absent keeps Entra (your identity for uploads, Search's
+managed identity for indexing). The notebook announces the method without writing
+the key to output or result files. Search stores the key in its data source
+credentials. Keep it out of notebook source and version control, and rerun
+**Configure Baseline Search** after rotating it. This does not change Search or
+APIM authentication. Bicep-created storage remains keyless; do not enable Shared
+Key on it to use this option.
+
+Notebooks 12/13 also accept an optional `AZURE_SEARCH_API_KEY` from the local
+environment. Use a Search **admin key**, not a query key, with API-key
+authentication enabled on the existing service. A nonempty key authenticates all
+Search configuration, indexing and query operations; empty or absent uses
+DefaultAzureCredential. The selected method is announced without exposing the
+key in output or result files. This is separate from the Blob account key and
+does not change Search-to-APIM authentication or bypass network restrictions.
+The existing Search Bicep already permits Entra or API keys; no platform change
+is needed. Restart the kernel and rerun from configuration after changing keys.
+
+For Search-to-gateway embedding calls in notebooks 12/13, optionally set
+`EMBEDDING_API_KEY` to a key accepted by that gateway in the `api-key` header.
+It is supplied to both the indexing embedding skill and the query vectorizer;
+empty or absent retains Search's managed identity. This is not the Search admin
+key or Blob key. The method is announced without exposing the key in notebook
+output or result JSON; Azure Search stores it in the skill/vectorizer
+configuration. Restart the kernel, rerun configuration and **Initialize Results**,
+then **Configure Baseline Search** to apply or rotate it before indexing/querying.
+In notebook 13, use **Define Enrichment Skills** and **Configure Enriched Search**
+instead to rebuild and apply both embedding definitions.
+Gateways requiring only another key header need gateway-side configuration;
+the native embedding integration does not offer a custom header setting.
+No gateway policy, identity, network or deployment settings are changed.
+
+Notebook 13's summary skill separately uses `APIM_API_KEY` when nonempty, sent as
+`api-key`; empty retains Search's managed identity. Its definition preview shows
+only non-secret index/skill metadata, not full definitions containing keys.
+Native NER billing uses `FOUNDRY_API_KEY` when nonempty, with the subdomain at
+`SEARCH_BILLING_ENDPOINT`. It must be a native key for that AIServices account,
+not an APIM/model-only key, and the account must permit key authentication.
+Azure Search stores it in the skillset's billing configuration; notebook output
+and result JSON exclude it. Empty or absent retains Search's managed identity
+and its billing permissions. Rebuild **Define Enrichment Skills**, then run
+**Configure Enriched Search** after changing or rotating it. No infrastructure
+or account authentication settings are changed.
+Notebook 13's gateway checks are opt-in: **Load Configuration** defaults to
+`RUN_GATEWAY_CHECKS = False`. **Check Gateway Evidence** then records `not-run`
+without loading telemetry settings or accessing logs, so **Run All** does not
+require them. This is not routing verification. To collect evidence, set the
+flag to `True`, rerun **Load Configuration**, then **Check Gateway Evidence**.
+No new indexing or inference request is needed.
+Enabled gateway evidence still uses DefaultAzureCredential and Log Analytics
+access. **Check Gateway Evidence** separately reloads and validates
+`FOUNDRY_BACKEND_OPENAI_ENDPOINT`, `AZURE_APIM_RESOURCE_ID`,
+`LOG_ANALYTICS_WORKSPACE_ID`, `SEARCH_EMBEDDING_API_ID`,
+`SEARCH_EMBEDDING_OPERATION_ID`, `SEARCH_SUMMARY_API_ID` and
+`SEARCH_SUMMARY_OPERATION_ID`. These log-only settings do not block
+**Load Configuration**, **Initialize Results** or the pipeline. Supply the actual
+native backend root for the backend endpoint, not the APIM URL. Missing enabled
+check settings fail before querying logs; disabled checks do not verify routing.
+You can add these settings and rerun the evidence step without another inference
+request. The optional keys do not replace the log-reader identity requirement.
+
+Notebook 13 does not require `AZURE_SUBSCRIPTION_ID`: it uses the configured
+data-plane endpoints, not subscription-level management operations.
+`EMBEDDING_MODEL_VERSION` is optional metadata in its saved results; absent or
+empty records `not recorded`. It is not sent to Search and does not change the
+embedding skill or vectorizer. Other notebooks' requirements are unchanged.
+
 [Notebook 12](./notebooks/12_search_integrated_vectorization.ipynb) consumes those
 environment settings, uploads the ten sources, configures its own Search pipeline, indexes,
-queries and collects gateway evidence. It uses Search's managed identity as caller and APIM's identity
+queries and collects gateway evidence. It uses Search's managed identity or the
+optional embedding key as gateway caller; the Bicep-managed APIM uses its identity
 for backend embeddings, not a connected embedding model. Its Search objects remain
 `byom01-embedding-existing-apim`; fresh runtime results save to
 `outputs/search-experiment-existing-apim.json`. No gateway deployment is repeated
@@ -325,9 +396,11 @@ successful Premium runs do not establish compatibility for other tiers.
 The shared environment values include `APIM_ENDPOINT` (gateway root),
 `AZURE_APIM_RESOURCE_ID` and `LOG_ANALYTICS_WORKSPACE_ID` (workspace customer GUID).
 Notebook 12 additionally requires `SEARCH_EMBEDDING_API_ID` and
-`SEARCH_EMBEDDING_OPERATION_ID`. Notebook 13 also requires
-`SEARCH_SUMMARY_API_ID`, `SEARCH_SUMMARY_OPERATION_ID`, `SEARCH_SUMMARY_URI` and
-`SEARCH_BILLING_ENDPOINT`; the summary model uses the existing
+`SEARCH_EMBEDDING_OPERATION_ID`. Notebook 13 requires `SEARCH_SUMMARY_URI` and
+`SEARCH_BILLING_ENDPOINT` for its pipeline; its API/operation IDs are required
+only when gateway checks are enabled, as listed above. The summary model uses
+the existing `APIM_MODEL_NAME`: the gateway's chat deployment name or alias,
+matching notebooks 05/05b. Notebook 13 does not require
 `FOUNDRY_BACKEND_DEPLOYMENT_NAME`. Notebook 11 needs
 `LOG_ANALYTICS_WORKSPACE_RESOURCE_ID` to configure diagnostics. Other Storage,
 Search and embedding settings remain unchanged. JSON files under `outputs/` are
@@ -349,6 +422,15 @@ It adds native NER for people, organizations and locations, plus a short English
 summary per chunk using the native GenAI Prompt skill. The index stores these
 alongside the original passages; summaries do not replace the embedded text.
 The predominantly English corpus uses English NER defaults.
+
+For GPT-5 summaries, notebook 13 omits explicit `commonModelParameters.maxTokens`
+and supplies `extraParameters.max_completion_tokens = 1024` with `passThrough`,
+keeping temperature at 1.0. This uses the native skill's documented model-specific
+parameter extension without changing the gateway, endpoint or authentication.
+The installed SDK serializes this shape correctly, but native indexing still
+needs to verify whether Search avoids adding the legacy default downstream.
+After updating, rerun **Define Enrichment Skills**, **Configure Enriched Search**
+and the indexer step; changing the definition alone does not update Azure Search.
 
 **Rerun [02_configure.ipynb](./notebooks/02_configure.ipynb) after updating.**
 [gateway.bicep](./infra/gateway.bicep) adds Search's managed identity to the existing

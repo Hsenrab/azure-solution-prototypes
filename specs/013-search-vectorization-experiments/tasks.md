@@ -32,6 +32,41 @@ proxy, or silent fallback. C02 and C03 are experiments, not promised integration
 
 ## Tasks
 
+- [X] T026 Add optional `EMBEDDING_API_KEY` handling in `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb` and forward it through `demos/byom01-capability-testing/app/search_experiments.py` to both embedding skill and query vectorizer; retain identity when empty and exclude the secret from results.
+- [X] T027 After T026, update `demos/byom01-capability-testing/env/.env.example` and `demos/byom01-capability-testing/README.md`; verify SDK-serialized key/identity definitions, mocked configure forwarding, credential isolation and secret-free output/results, notebook syntax, call compatibility and Pylance diagnostics offline.
+
+Optional embedding key offline evidence (2026-12-09): six combinations of
+absent/empty/nonempty embedding key with other client keys present/absent passed.
+The actual notebook configure expression populated `apiKey` in both SDK-serialized
+skill and vectorizer definitions only when supplied; resource/deployment values
+and other credentials were preserved. Synthetic keys were absent from captured
+announcements, result JSON and configuration repr. Notebook Python compiled;
+seven saved notebook call sites bound to the updated signatures. Pylance reported
+no helper diagnostics and confirmed the index-builder call is compatible.
+No live Azure calls, real-key reads or gateway/infra changes were performed.
+
+- [X] T024 Add optional Search admin-key selection and announcement to `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb`; use it for all four Search operations and widen credential types in `demos/byom01-capability-testing/app/search_experiments.py`. Keep Blob and APIM auth unchanged.
+- [X] T025 After T024, update `demos/byom01-capability-testing/env/.env.example` and `demos/byom01-capability-testing/README.md`; verify both Search authentication paths, Blob isolation and no secret output/results offline, plus notebook syntax and Pylance diagnostics. No live Azure operations.
+
+Optional Search auth offline evidence (2026-12-09): all six combinations of
+absent/empty/nonempty Search key with Entra/key Blob credentials passed mocked
+configuration, indexer execution, content checks and vector queries. The actual
+notebook call expressions supplied the selected Search credential throughout;
+Blob credentials remained separate. Captured announcements and result JSON
+contained neither synthetic key. Notebook Python compiled and Pylance reported
+no helper diagnostics. No real credentials or Azure calls were used.
+
+- [X] T022 Add the approved optional connection string in `demos/byom01-capability-testing/app/search_experiments.py` and account-key selection for uploads/indexing in `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb`; preserve Entra defaults and never save credentials in results.
+- [X] T023 After T022, document `SEARCH_STORAGE_ACCOUNT_KEY` in `demos/byom01-capability-testing/env/.env.example` and `demos/byom01-capability-testing/README.md`; verify both authentication paths offline with synthetic credentials, notebook syntax and Pylance diagnostics/call compatibility. Live notebook acceptance remains user-operated.
+
+Optional Blob auth offline evidence (2026-12-09): absent/empty keys retained
+Entra and the resource-ID indexer connection; a synthetic key selected
+AzureNamedKeyCredential for ten mocked uploads and an SDK-parseable keyed Blob
+connection for the indexer. No key appeared in captured method/upload output or
+result JSON. Notebook Python compiled; all five saved `search.configure` calls
+bound to the updated signature; Pylance reported no helper diagnostics. No Azure
+calls, real-key reads, output stripping or infrastructure changes were performed.
+
 - [X] T019 Add `demos/byom01-capability-testing/infra/search-existing-gateway.bicep` composing the existing native embedding API and backend-access modules against shared APIM/Search. Preserve Responses, connected GPT-5.4, tier, identity and authentication.
 - [X] T020 After T019, add `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb` (renumbered from 11), mirroring the experiments' shared upload/configure/index/query/evidence code. Use `existing-apim` Search names and results, no connected embedding model, and no gateway deletion/purge. Only gateway deployment is extracted to `11_configure_search.ipynb`; the baseline configures its own Search objects.
 - [ ] T021 After T020, update README/metadata and validate Bicep compilation, notebook syntax, shared-cell equality, isolated names/results, no service-deletion calls and existing notebook hygiene offline. Do not execute Azure operations.

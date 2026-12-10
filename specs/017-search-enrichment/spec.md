@@ -7,6 +7,76 @@
 
 ## Problem and hypothesis
 
+**Approved native GPT-5 token-parameter trial (2026-12-10):** In notebook 13,
+remove explicit `commonModelParameters.maxTokens` and supply
+`extraParameters.max_completion_tokens = 1024` with pass-through behavior.
+Keep temperature 1.0, model alias, URI, keys, NER, projections and gateway checks
+unchanged. Hypothesis: the native skill can send the GPT-5-compatible token
+parameter without a gateway-policy change. Prior approved direct gateway probes
+returned 400 with `max_tokens` and 200 with `max_completion_tokens`, including
+nonempty text, but did not exercise Search. Official SDK tests demonstrate this
+extension's serialization, not live skill execution. A native indexing run must
+still establish whether service defaults reintroduce the legacy parameter;
+offline checks are not a pass for that acceptance. No new live operations were
+authorized for this edit.
+
+**Approved opt-in gateway checks and APIM summary model (2026-12-09):**
+Notebook 13 defaults `RUN_GATEWAY_CHECKS` to `False`. With checks disabled, the
+full notebook records routing as `not-run` without loading telemetry settings,
+importing the log client or querying logs. Enabled checks retain the seven
+required telemetry settings, Entra log access, strict filters and actual
+verified/pending outcomes. Disabled checks never satisfy routing acceptance.
+The summary skill uses existing `APIM_MODEL_NAME`, matching the direct APIM
+examples, instead of requiring `FOUNDRY_BACKEND_DEPLOYMENT_NAME`. This is a
+runtime model selection, not telemetry; a gateway model name/alias remains
+required. Hypothesis: the enriched pipeline can run against an existing keyed
+gateway without backend deployment metadata or log-reader setup. Preserve
+endpoints, authentication, runtime requirements and saved outputs; no guessed
+models, auth changes, platform changes or live operations.
+
+**Approved unused-environment cleanup (2026-12-09):** Remove notebook 13's
+`AZURE_SUBSCRIPTION_ID` prerequisite and subscription print; it performs no
+subscription-level management operations. Make `EMBEDDING_MODEL_VERSION`
+optional result metadata, preserving a supplied value and explicitly recording
+`not recorded` when absent/empty. Hypothesis: neither metadata-only setting is
+needed to initialize the enriched pipeline or construct its Search definitions.
+Preserve actual runtime prerequisites, optional credentials, separate gateway
+evidence checks, shared contracts and other notebooks. Do not edit local `.env`.
+
+**Approved gateway-evidence settings separation (2026-12-09):** Notebook 13
+validates its seven log-only settings in **Check Gateway Evidence**, not
+**Load Configuration** or **Initialize Results**. Hypothesis: an existing-gateway
+user can run the enriched pipeline without backend telemetry details while
+retaining strict backend-specific routing verification when requested. The
+evidence step rereads `.env` plus process overrides, requires all seven settings
+and Entra log access, and preserves the existing filters and verification rules.
+Missing settings fail explicitly; skipping evidence does not establish routing
+success or satisfy live acceptance. Keep runtime prerequisites and credentials,
+pipeline behavior, saved outputs, Bicep and dependencies unchanged.
+
+**Approved optional NER billing key (2026-12-09):** Superseding the NER-only
+identity boundary below, notebook 13 uses existing `FOUNDRY_API_KEY` when
+nonempty via subdomain-based `AIServicesAccountKey`; absent/empty retains
+`AIServicesAccountIdentity`. The user confirmed the key belongs to the AIServices
+account at `SEARCH_BILLING_ENDPOINT` and the account permits key authentication.
+Hypothesis: NER billing can use the existing native account key without Search
+identity/RBAC setup for that hop, while retaining the same NER skill and billing
+endpoint. Announce the method, never the key; exclude it from output/results.
+Logs still use Entra. No platform, gateway, dependency or live-operation changes.
+
+**Approved authentication alignment (2026-12-09):** Reuse notebook 12's optional
+`SEARCH_STORAGE_ACCOUNT_KEY`, `AZURE_SEARCH_API_KEY` and `EMBEDDING_API_KEY`
+behavior in notebook 13. Also use `APIM_API_KEY` for the summary skill when
+nonempty; empty keys retain the corresponding identity flow. Hypothesis: the
+same enriched journey can consume these existing gateway/storage credentials
+without changing its corpus, projections, NER billing or telemetry. Keep Search
+client, Blob and model credentials separate; never display/persist keys in
+notebook output or result JSON. Replace full skillset display with non-secret
+metadata. NER billing remains managed-identity-based and logs still use Entra,
+so keep their genuinely used endpoint/resource/workspace/route settings.
+No infrastructure or live-operation changes; deployed keyless resources remain
+keyless. Shared Key is only for existing accounts that already permit it.
+
 Vector retrieval alone does not demonstrate indexing-time information enrichment.
 The existing Blob-to-Search pipeline can retain its original passages and vectors
 while storing named entities and a short English summary for every chunk.

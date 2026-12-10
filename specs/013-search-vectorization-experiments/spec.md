@@ -19,6 +19,36 @@ Keep existing Search object names; no old-format compatibility is required.
 
 ## Problem and hypothesis
 
+**Approved optional embedding key (2026-12-09):** Notebook 12 may use
+`EMBEDDING_API_KEY` for both indexing embeddings and query-time vectorization.
+The user confirmed the existing gateway accepts the native `api-key` header.
+Hypothesis: the same Search pipeline can authenticate embedding requests using
+that key without Search managed-identity setup; absent/empty retains identity.
+Keep this key separate from Search admin and Blob credentials, out of the
+configuration dataclass, notebook output and results. Azure Search stores it
+in the skill/vectorizer definitions. No infrastructure, gateway policy, custom
+header, dependency or live-operation changes are in scope.
+
+**Approved optional Search admin key (2026-12-09):** For notebook 12, a nonempty
+`AZURE_SEARCH_API_KEY` selects admin-key authentication for Search configuration,
+indexer execution, content checks and queries; absent/empty retains Entra.
+The user confirmed API-key authentication is enabled on the existing service.
+Hypothesis: the same Search journey can use either client credential without
+changing Blob or Search-to-APIM authentication. Announce the method, never the
+key; exclude credentials from result JSON. Query keys are insufficient.
+No live operations or infrastructure changes are authorized by this delta.
+
+**Approved optional Blob account key (2026-12-09):** Notebook 12 may consume an
+existing storage account that permits Shared Key access. A nonempty
+`SEARCH_STORAGE_ACCOUNT_KEY` selects account-key authentication for both source
+uploads and the Search indexer's Blob connection; otherwise retain Entra.
+Announce the selected method without exposing credentials in output or result
+files. Hypothesis: the same ingestion pipeline works with either authentication
+method without changing its corpus, Search configuration or embedding route.
+Keep Bicep-created storage keyless; do not enable Shared Key or change live
+resources. Offline checks must prove both credential selections and ensure the
+key is not copied into results; Azure acceptance remains user-operated.
+
 **Approved existing-gateway follow-up (2026-11-30):** Add
 `12_search_integrated_vectorization.ipynb` using the existing shared Standard APIM.
 Test whether the same native embedding skill and vectorizer work through that

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import time
 from typing import Any
 
-from azure.core.credentials import TokenCredential
+from azure.core.credentials import AzureKeyCredential, TokenCredential
 from azure.core.exceptions import HttpResponseError
 from azure.search.documents import SearchClient
 from azure.search.documents.indexes import SearchIndexClient, SearchIndexerClient
@@ -81,7 +81,7 @@ def new_result(config: Configuration) -> dict[str, Any]:
     }
 
 
-def index_definition(config: Configuration) -> SearchIndex:
+def index_definition(config: Configuration, *, embedding_api_key: str | None = None) -> SearchIndex:
     return SearchIndex(
         name=config.prefix,
         fields=[
@@ -107,14 +107,14 @@ def index_definition(config: Configuration) -> SearchIndex:
                 vectorizer_name="embedding-vectorizer",
                 parameters=AzureOpenAIVectorizerParameters(
                     resource_url=config.resource_uri, deployment_name=config.deployment_id,
-                    model_name=config.model_name,
+                    model_name=config.model_name, api_key=embedding_api_key or None,
                 ),
             )],
         ),
     )
 
 
-def skillset_definition(config: Configuration) -> SearchIndexerSkillset:
+def skillset_definition(config: Configuration, *, embedding_api_key: str | None = None) -> SearchIndexerSkillset:
     return SearchIndexerSkillset(
         name=config.prefix,
         skills=[
@@ -127,7 +127,7 @@ def skillset_definition(config: Configuration) -> SearchIndexerSkillset:
             AzureOpenAIEmbeddingSkill(
                 name="embed", context="/document/chunks/*",
                 resource_url=config.resource_uri, deployment_name=config.deployment_id,
-                model_name=config.model_name, dimensions=DIMENSIONS,
+                model_name=config.model_name, dimensions=DIMENSIONS, api_key=embedding_api_key or None,
                 inputs=[InputFieldMappingEntry(name="text", source="/document/chunks/*")],
                 outputs=[OutputFieldMappingEntry(name="embedding", target_name="vector")],
             ),
@@ -150,10 +150,12 @@ def skillset_definition(config: Configuration) -> SearchIndexerSkillset:
 
 
 def configure(
-    endpoint: str, credential: TokenCredential, config: Configuration,
+    endpoint: str, credential: TokenCredential | AzureKeyCredential, config: Configuration,
     storage_resource_id: str, container: str, result: dict[str, Any],
     *, index: SearchIndex | None = None, skillset: SearchIndexerSkillset | None = None,
     api_version: str = API_VERSION,
+    storage_connection_string: str | None = None,
+    embedding_api_key: str | None = None,
 ) -> None:
     result["configure"] = {"status": "running", "started": utc_now()}
     # Clear downstream evidence when reconfiguring; an old run cannot verify a new route.
@@ -164,12 +166,16 @@ def configure(
         with SearchIndexerClient(endpoint, credential, api_version=api_version) as indexers:
             indexers.create_or_update_data_source_connection(SearchIndexerDataSourceConnection(
                 name="byom01-education-support", type="azureblob",
-                connection_string=f"ResourceId={storage_resource_id};",
+                connection_string=storage_connection_string or f"ResourceId={storage_resource_id};",
                 container=SearchIndexerDataContainer(name=container),
             ))
             with SearchIndexClient(endpoint, credential, api_version=api_version) as indexes:
-                indexes.create_or_update_index(index if index is not None else index_definition(config))
-            indexers.create_or_update_skillset(skillset if skillset is not None else skillset_definition(config))
+                indexes.create_or_update_index(
+                    index if index is not None else index_definition(config, embedding_api_key=embedding_api_key)
+                )
+            indexers.create_or_update_skillset(
+                skillset if skillset is not None else skillset_definition(config, embedding_api_key=embedding_api_key)
+            )
             indexers.create_or_update_indexer(SearchIndexer(
                 name=config.prefix, data_source_name="byom01-education-support",
                 target_index_name=config.prefix, skillset_name=config.prefix,
@@ -190,7 +196,7 @@ def configure(
 
 
 def run_indexer(
-    endpoint: str, credential: TokenCredential, config: Configuration,
+    endpoint: str, credential: TokenCredential | AzureKeyCredential, config: Configuration,
     result: dict[str, Any], timeout: int = 900,
 ) -> None:
     if result["configure"]["status"] != "success":
@@ -232,7 +238,7 @@ def run_indexer(
 
 
 def baseline_content(
-    endpoint: str, credential: TokenCredential, config: Configuration, expected_sources: set[str],
+    endpoint: str, credential: TokenCredential | AzureKeyCredential, config: Configuration, expected_sources: set[str],
 ) -> dict[str, Any]:
     with SearchClient(endpoint, config.prefix, credential, api_version=API_VERSION) as client:
         chunks = list(client.search(search_text="*", select=["source", "vector"]))
@@ -248,7 +254,7 @@ def baseline_content(
 
 
 def query(
-    endpoint: str, credential: TokenCredential, config: Configuration,
+    endpoint: str, credential: TokenCredential | AzureKeyCredential, config: Configuration,
     queries: list[tuple[str, str]], result: dict[str, Any],
 ) -> None:
     if result["indexing"]["status"] != "success":
