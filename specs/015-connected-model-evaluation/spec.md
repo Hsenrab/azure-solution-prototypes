@@ -41,6 +41,20 @@ been confirmed. The recurring path and its connected-model judge remain unverifi
 
 ## Scope and constraints
 
+### Approved teaching examples extension (2026-12-07)
+
+Add an optional section before notebook cleanup that evaluates 10 additional
+prewritten question/answer pairs: five clear answers and five intentionally
+contradictory or disorganized answers. Reuse the existing evaluation and connected
+judge. Display each input, its teaching expectation, the actual coherence score
+and evaluator pass/fail, and returned evaluator details. Explain that coherence
+is not factual accuracy and that intended failures are not guaranteed.
+
+Acceptance: one additional run submits all 10 pairs and displays 10 scored
+results plus a pass/fail summary and report link. Missing scores or failed runs
+remain errors. Cleanup still deletes the notebook-owned evaluation. Only offline
+validation is authorized for this extension; do not infer live acceptance.
+
 ### In scope
 
 - A small notebook with one inline query/response and one built-in coherence evaluator.

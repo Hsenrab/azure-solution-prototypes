@@ -17,6 +17,7 @@ param embeddingCapacity int
 var containerName = 'education-support'
 var blobContributorRoleId = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 var searchReaderRoleId = '1407120a-92aa-4202-b7e9-c0e197c71c8f'
+var searchContributorRoleId = '8ebe5a00-799e-43f5-93ac-243d3dce84a7'
 
 resource foundry 'Microsoft.CognitiveServices/accounts@2026-09-01' existing = {
   name: foundryAccountName
@@ -75,12 +76,32 @@ resource operatorSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-0
   }
 }
 
+resource operatorSearchContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: search
+  name: guid(search.id, operatorObjectId, searchContributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', searchContributorRoleId)
+    principalId: operatorObjectId
+    principalType: 'User'
+  }
+}
+
 module searchAccess 'search-foundation-access.bicep' = {
   name: 'byom01-search-foundation-access'
   params: {
     foundryAccountName: foundryAccountName
     storageAccountName: storage.name
     searchPrincipalId: search.identity.principalId
+  }
+
+}
+
+module backendPlanningAccess 'backend-access.bicep' = {
+  name: 'byom01-search-planning-access'
+  scope: resourceGroup(backendResourceGroup)
+  params: {
+    backendAccountName: backendAccountName
+    apimPrincipalId: search.identity.principalId
   }
 }
 

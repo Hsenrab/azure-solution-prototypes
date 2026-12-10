@@ -242,6 +242,24 @@ The user clarified that notebook 11 must not configure Search objects.
 
 None.
 
+## Approved semantic configuration addition
+
+Adapt notebook 13's **Define Enrichment Skills** index definition using the
+installed Search SDK's SemanticSearch, SemanticConfiguration,
+SemanticPrioritizedFields and SemanticField models. Set `education-semantic`
+as default, with `title` and `chunk` as title/content. Reuse unchanged the
+demo's `app/search_experiments.py::index_definition` and `configure` update
+flow; the baseline must not inherit this enriched-only setting. No compatible
+semantic-configuration example was found in the repository. Keep auth,
+environment settings, network, subscriptions, deployment and dependencies unchanged.
+
+The index is a Search data-plane object already owned by notebook 13, not an
+ARM resource; no Bicep or service-level change is necessary for this definition.
+Update notebook explanation, README and metadata. Verify SDK serialization,
+unchanged original fields/vector definition, notebook syntax and whitespace
+offline. Do not execute ingestion, Azure requests or output stripping. Semantic
+ranker enablement remains a future Bicep concern before semantic retrieval.
+
 ## Approved portability cleanup
 
 - Adapt `infra/search-enrichment.bicep`: follow `infra/backend-access.bicep` by

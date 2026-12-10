@@ -147,6 +147,16 @@ same variables directly without a gateway JSON file.
 
 ## Existing context
 
+### Approved semantic configuration addition
+
+Notebook 13's enriched index must define `education-semantic` as its default
+semantic configuration, mapping title to `title` and content to `chunk`, so a
+future index knowledge source can select the original passage text. Acceptance:
+the serialized index contains these mappings while fields, vectors, documents
+and existing query behavior remain unchanged. Updating the definition must not
+require document ingestion. Baseline notebook 12, service-level ranker enablement,
+knowledge-base creation and live Azure execution are out of scope.
+
 - `demos/byom01-capability-testing/notebooks/12_search_integrated_vectorization.ipynb`:
   baseline journey, formerly notebook 11; gateway deployment extracted into new notebook 11.
 - `demos/byom01-capability-testing/app/search_experiments.py`: shared chunking,
